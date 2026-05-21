@@ -34,8 +34,8 @@ return {
         json = { "prettier" },
         markdown = { "prettier" },
         terraform = { "terraform_fmt" },
-        scala = { "scalafmt" },
-        sbt = { "scalafmt" },
+        -- scala/sbt: metals invokes scalafmt natively (per .scalafmt.conf).
+        -- See LSP_FORMAT_WHITELIST in lua/plugins/lsp.lua.
       },
       format_on_save = function(bufnr)
         if vim.b[bufnr].big_file then return end

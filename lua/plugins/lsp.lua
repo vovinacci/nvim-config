@@ -83,13 +83,15 @@ local INLAY_HINT_FILETYPES = {
 -- ensure_installed. terraform_fmt skipped: it ships with the terraform
 -- CLI, not as a separate mason package.
 local MASON_TOOLS = {
-  -- formatters (conform)
+  -- formatters (conform). scalafmt intentionally excluded: not in mason
+  -- registry. metals invokes scalafmt natively when .scalafmt.conf exists
+  -- in the project, so on_attach whitelists metals from the "conform owns
+  -- formatting" rule.
   "stylua",
   "gofumpt",
   "goimports",
   "shfmt",
   "prettier",
-  "scalafmt",
   -- linters (nvim-lint)
   "shellcheck",
   "yamllint",
@@ -104,11 +106,22 @@ local MASON_TOOLS = {
   "metals",
 }
 
+-- LSP clients allowed to keep their own formatting capability. conform owns
+-- formatting for everything else; these clients own a formatter conform
+-- cannot drive from mason (e.g. scalafmt is invoked by metals directly and
+-- has no mason package).
+local LSP_FORMAT_WHITELIST = {
+  metals = true,
+}
+
 local function on_attach(client, bufnr)
   -- Punch-list #5: conform.nvim is the single formatter (3b). Disable LSP
-  -- formatting now so users do not get LSP-formatted writes between 3a and 3b.
-  client.server_capabilities.documentFormattingProvider = false
-  client.server_capabilities.documentRangeFormattingProvider = false
+  -- formatting so users do not get LSP-formatted writes, except for clients
+  -- on LSP_FORMAT_WHITELIST.
+  if not LSP_FORMAT_WHITELIST[client.name] then
+    client.server_capabilities.documentFormattingProvider = false
+    client.server_capabilities.documentRangeFormattingProvider = false
+  end
 
   if INLAY_HINT_FILETYPES[vim.bo[bufnr].filetype]
     and client:supports_method("textDocument/inlayHint") then
