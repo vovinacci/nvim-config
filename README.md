@@ -119,6 +119,8 @@ Highlights:
 | `<leader>Td`              | Test: debug nearest (DAP)               |
 | `<leader>Ts` / `To` / `TO` | Test: summary / output / output panel  |
 | `<leader>Tr` / `Tx`       | Test: run last / stop                   |
+| `<leader>rr` / `rw` / `rb` | Replace: open / word / buffer-only     |
+| visual `<leader>r`        | Replace: selection                      |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |
