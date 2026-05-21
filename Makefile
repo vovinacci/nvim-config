@@ -58,8 +58,13 @@ lint: ## stylua --check
 fmt: ## stylua format
 	@$(STYLUA) $(LUA_FILES)
 
-health: ## :checkhealth (full)
-	@$(NVIM) -c "checkhealth" -c "qa!" 2>&1 | grep -E "^(##|ERROR|WARNING)" || true
+health: ## :checkhealth -- fail on ERROR, report WARNING
+	@out=$$($(NVIM) -c "checkhealth" -c "qa!" 2>&1); \
+	echo "$$out" | grep -E "(ERROR|WARN|❌|⚠️)" || true; \
+	if echo "$$out" | grep -qE "(ERROR|❌)"; then \
+		echo "FAIL health: errors above"; exit 1; \
+	fi; \
+	echo "ok   health"
 
 bootstrap: ## Install all mason tools + LSP servers + metals jars
 	@$(NVIM) -c "BootstrapTools" -c "qa"
