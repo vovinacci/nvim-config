@@ -98,12 +98,11 @@ local MASON_TOOLS = {
   "hadolint",
   "golangci-lint",
   "tflint",
-  -- standalone language servers (nvim-metals) + their bootstrappers.
-  -- coursier is what mason's metals package uses to download + launch the
-  -- metals server jars; bundling it here keeps mason as the single binary
-  -- source so users do not need `brew install coursier` separately.
-  "coursier",
-  "metals",
+  -- Scala / metals: neither `metals` nor `coursier` is in the mason
+  -- registry (verified 2026-05-21). Install via system pkg manager:
+  --   brew install coursier
+  -- nvim-metals' :MetalsInstall (or first attach) uses coursier to
+  -- fetch metals jars into its own cache (~/.cache/coursier/...).
 }
 
 -- LSP clients allowed to keep their own formatting capability. conform owns

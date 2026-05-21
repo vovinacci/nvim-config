@@ -58,9 +58,10 @@ First launch bootstraps lazy.nvim and installs all plugins.
 | `ripgrep`        | fzf-lua live grep                  |
 | `fd`             | fzf-lua file scan, projects        |
 | JDK 11+          | nvim-metals (Scala LSP runtime)    |
+| `coursier`       | mason's metals package uses it to download metals jars |
 | `terraform` / `tofu` | terraform_fmt (conform), optional |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21`
+macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier`
 
 Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
@@ -69,13 +70,13 @@ Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
 Either provides the `*fmt` subcommand conform uses.
 
-Mason packages (formatters, linters, metals, coursier) auto-install
-on first nvim launch via mason-tool-installer. LSP servers auto-install
-via mason-lspconfig. No manual `:MasonInstall` step needed.
+Mason packages (formatters, linters, metals) auto-install on first
+nvim launch via mason-tool-installer. LSP servers auto-install via
+mason-lspconfig. No manual `:MasonInstall` step needed.
 
-For Scala: mason fetches `coursier` and uses it to bootstrap metals,
-so only the JDK is a true system prerequisite. `brew install coursier`
-is NOT needed.
+Coursier is NOT a mason package (registry does not ship it), so it
+must come from the system pkg manager (see table above). Once present
+on PATH, mason's `metals` package uses it to bootstrap the Scala LSP.
 
 ## Bootstrap / update
 

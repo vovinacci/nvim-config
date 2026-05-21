@@ -8,19 +8,6 @@
 --                       quarantine) + :MasonToolsUpdate.
 --   :Lazy update <p> -- quarantined plugins bumped one-per-commit so
 --                       regressions bisect cleanly.
---
--- LSP server names: keep in sync with SERVERS keys in
--- lua/plugins/lsp.lua. Small list, low drift risk.
-local LSP_SERVERS = {
-  "lua_ls",
-  "gopls",
-  "yamlls",
-  "jsonls",
-  "bashls",
-  "terraformls",
-  "dockerls",
-  "taplo",
-}
 
 -- AGENTS.md quarantine list: do not bulk-bump.
 local QUARANTINE = {
@@ -48,12 +35,16 @@ local function ensure_mason_loaded()
 end
 
 vim.api.nvim_create_user_command("BootstrapTools", function()
+  -- Loading mason-lspconfig triggers its ensure_installed (lspconfig
+  -- names from SERVERS in lua/plugins/lsp.lua, translated to mason pkg
+  -- names internally). Loading mason-tool-installer triggers MASON_TOOLS
+  -- install. Explicit :MasonToolsInstall is redundant once loaded but
+  -- harmless and useful as a re-trigger after editing MASON_TOOLS.
   ensure_mason_loaded()
   vim.cmd("MasonToolsInstall")
-  vim.cmd("MasonInstall " .. table.concat(LSP_SERVERS, " "))
   vim.notify(
-    "BootstrapTools: queued mason tools + " .. #LSP_SERVERS ..
-      " LSP servers. Watch progress with :Mason.",
+    "BootstrapTools: mason-tool-installer queued MASON_TOOLS; " ..
+      "mason-lspconfig is auto-installing SERVERS. Watch :Mason.",
     vim.log.levels.INFO
   )
 end, { desc = "Install every mason tool + LSP server" })
