@@ -77,6 +77,29 @@ For Scala: mason fetches `coursier` and uses it to bootstrap metals,
 so only the JDK is a true system prerequisite. `brew install coursier`
 is NOT needed.
 
+## Bootstrap / update
+
+Two user commands cover the common cases. AGENTS.md quarantine list
+overrides bulk plugin updates: bump those one-per-commit so
+regressions bisect.
+
+| When                          | Command                          |
+|-------------------------------|----------------------------------|
+| First clone / after editing MASON_TOOLS or SERVERS | `:BootstrapTools` |
+| Routine refresh               | `:UpdateAll`                     |
+| Bump quarantined plugin       | `:Lazy update <name>`            |
+| Bump system binaries          | `brew upgrade <name>`            |
+
+Quarantined plugins (per AGENTS.md): `nvim-metals`, `rustaceanvim`,
+`blink.cmp`, `mason.nvim`, `mason-lspconfig.nvim`. `:UpdateAll` skips
+them automatically.
+
+Lockfiles (commit alongside source):
+
+- `lazy-lock.json` -- plugin pins, managed by lazy.nvim.
+- `mason-lock.json` -- mason package pins, managed by mason-lock.nvim.
+  Auto-updates on `:MasonInstall*` / `:MasonUpdate`.
+
 ## Per-machine config
 
 `lua/config/local.lua` is gitignored. Copy from

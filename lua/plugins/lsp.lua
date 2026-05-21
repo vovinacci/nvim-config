@@ -185,6 +185,19 @@ return {
     },
   },
   {
+    -- mason-lock.json mirrors lazy-lock.json for mason packages: pins
+    -- mason-installed binary versions for reproducibility across machines.
+    -- Auto-locks on every :MasonInstall* / :MasonUpdate. Lockfile lives in
+    -- repo root (stdpath("config") resolves to repo via ~/.config/nvim
+    -- symlink). Commit mason-lock.json alongside source.
+    "zapling/mason-lock.nvim",
+    dependencies = { "mason-org/mason.nvim" },
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {
+      lockfile_path = vim.fn.stdpath("config") .. "/mason-lock.json",
+    },
+  },
+  {
     "mason-org/mason-lspconfig.nvim",
     event = { "BufReadPre", "BufNewFile" },
     dependencies = {
