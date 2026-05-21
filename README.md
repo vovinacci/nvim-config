@@ -107,6 +107,8 @@ Highlights:
 | `<leader>xx` / `xd`       | Trouble: workspace / buffer diagnostics |
 | `<leader>xs` / `xr`       | Trouble: symbols / LSP refs             |
 | `<leader>xq` / `xl`       | Trouble: quickfix / loclist             |
+| `<leader>qs` / `ql` / `qS` | Session: load cwd / load last / select |
+| `<leader>qd`              | Session: stop saving                    |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |

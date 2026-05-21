@@ -12,6 +12,7 @@ return {
         { "<leader>g", group = "git" },
         { "<leader>l", group = "lsp" },
         { "<leader>o", group = "outline" },
+        { "<leader>q", group = "session" },
         { "<leader>r", group = "replace" },
         { "<leader>t", group = "terminal" },
         { "<leader>T", group = "test" },
