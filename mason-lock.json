@@ -9,6 +9,7 @@
   "json-lsp": "4.10.0",
   "lua-language-server": "3.18.2",
   "prettier": "3.8.3",
+  "rust-analyzer": "2026-05-18",
   "shellcheck": "v0.11.0",
   "shfmt": "v3.13.1",
   "stylua": "v2.5.2",
