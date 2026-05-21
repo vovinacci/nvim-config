@@ -104,6 +104,9 @@ Highlights:
 | `<leader>gp` / `gb` / `gB` | Preview hunk / blame line / toggle blame |
 | `<leader>gd` / `gD`       | Diff this / diff this against parent    |
 | `]h` / `[h`               | Next / prev hunk                        |
+| `<leader>xx` / `xd`       | Trouble: workspace / buffer diagnostics |
+| `<leader>xs` / `xr`       | Trouble: symbols / LSP refs             |
+| `<leader>xq` / `xl`       | Trouble: quickfix / loclist             |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |
