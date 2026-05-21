@@ -34,9 +34,10 @@ metals jars.
 | `coursier`           | nvim-metals `:MetalsInstall`                       |
 | `yamllint`           | nvim-lint (Python tool, needs Python >= 3.10)      |
 | `rustup`             | rustaceanvim + rustfmt (conform)                   |
+| `lazygit`            | git tool window (`<leader>gg`)                     |
 | `terraform` / `tofu` | terraform_fmt (conform), optional                  |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint rustup`
+macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint rustup lazygit`
 
 System packages are tracked in
 [vovinacci/dotfiles](https://github.com/vovinacci/dotfiles); the table
@@ -98,6 +99,11 @@ Highlights:
 | `<leader>tt`              | Toggle terminal                         |
 | `<leader>tb` / `tf` / `tv` | Bottom / float / vertical terminal     |
 | `<leader>ts`              | sbt shell (persistent REPL)             |
+| `<leader>gg`              | lazygit floating TUI                    |
+| `<leader>gs` / `gr`       | Stage / reset hunk                      |
+| `<leader>gp` / `gb` / `gB` | Preview hunk / blame line / toggle blame |
+| `<leader>gd` / `gD`       | Diff this / diff this against parent    |
+| `]h` / `[h`               | Next / prev hunk                        |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |
