@@ -1,83 +1,74 @@
 # Agent Rules - nvim-config
 
 Inherits personal global rules (`~/.config/agents/personal.md`).
-Layered overrides only below. Design rationale lives in
-[docs/DESIGN.md](docs/DESIGN.md).
+This file is the **agent-only delta** over the human documentation
+— don't duplicate what's already documented; cross-reference it.
 
-## Stack
+## Read first (canonical sources)
 
-NeoVim >= 0.11. Lua. lazy.nvim plugin manager. mason.nvim for LSP /
-DAP / formatter / linter installs. Standalone language plugins:
-nvim-metals (Scala), rustaceanvim (Rust). Cross-platform: macOS and
-Linux.
+Agents MUST read and follow:
 
-## Build & Test
+| Doc | Purpose |
+|---|---|
+| [README.md](README.md) | What this repo is, quick start, doc index |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | PR workflow, commit conventions, style, how to add plugin / mason tool / LSP / fixture |
+| [docs/INSTALL.md](docs/INSTALL.md) | Install, bootstrap, update, uninstall, system deps, troubleshooting |
+| [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md) | Full keymap reference |
+| [docs/DESIGN.md](docs/DESIGN.md) | Architecture, lazy-loading, tool installation policy, LSP setup, big-file invariants, terminal UX, AUX policy, testing strategy |
 
-`make help` enumerates targets. Most-used:
+Everything humans need to use, modify, or contribute to this repo
+lives in those files. **Do not duplicate any of it here.** Rules
+below cover only agent behaviour that those docs don't (and
+shouldn't) carry.
 
-- `make test` — full suite: smoke + filetype detection + LSP attach +
-  lockfile drift + lint.
-- `make smoke-test` — headless launch exits 0 with zero stderr.
-- `make lsp-test` — per-fixture LSP attach. Skips when the mason
-  package is not installed.
-- `make startup-time` — asserts cold start <= 80 ms (override via
-  `STARTUP_BUDGET=N`).
-- `make check-lockfile` — `lazy-lock.json` and `mason-lock.json` match
-  HEAD; flags side-effect bumps.
-- `make lint` / `make fmt` — stylua --check / format. Prefers system
-  stylua, falls back to the mason-installed copy.
-- `make bootstrap` — wraps `:BootstrapTools` (mason packages + LSP
-  servers + metals jars).
-- `make update` — wraps `:UpdateAll` (bulk update non-quarantined
-  plugins + mason tools).
+## Agent-only rules
 
-## Repo conventions
+### Tool-alias policy
 
-- Lua style: stylua governs the file via `.stylua.toml`. 2-space
-  indent, double quotes, 120 cols, single-line guards collapsed.
-- One plugin per file in `lua/plugins/` unless tight group.
-- Prefer `opts` over `config` in plugin specs.
-- LSP additions must list (a) mason package name, (b) lspconfig name,
-  (c) any `on_attach` exception via `LSP_FORMAT_WHITELIST`.
-- Lockfile: never bump `lazy-lock.json` or `mason-lock.json` as a
-  side effect; only via user-initiated `:Lazy update*` /
-  `:MasonInstall*`. Both files ARE committed and ARE NOT in
-  `.gitignore`.
-- Big-file handler invariants: do not enable LSP / treesitter for
-  buffers where `vim.b.big_file == true`.
-- Per-machine config: `lua/config/local.lua` (gitignored). Tracked
-  template: `lua/config/local.lua.example`. Set `vim.g.*` for
-  machine-specific values (project roots, paths, secrets staging).
-  Never commit hardcoded org names or absolute user paths into
-  tracked Lua.
-- AGENTS.md is the single source of truth for AI tool rules. No
-  per-tool aliases (CLAUDE.md, .cursor/rules, CONVENTIONS.md, ...);
-  tools that do not honor AGENTS.md natively are out of scope.
-- Code comments document WHY, not WHAT. Identifiers carry the WHAT.
-  No phase numbers, roadmap references, or punch-list IDs in code:
-  the design doc is the canonical reference; cross-link by section
-  name (e.g. `docs/DESIGN.md "Big-file invariants"`) rather than
-  number so renumbering does not rot.
+AGENTS.md is the single source of truth for AI tool rules in this
+repo. **Do not create per-tool aliases** (`CLAUDE.md`,
+`.cursor/rules`, `.cursorrules`, `.windsurfrules`, `CONVENTIONS.md`,
+…). Tools that don't honor `AGENTS.md` natively are out of scope.
 
-## Quarantine list
+### Verify before recommending
 
-Bump these one-per-commit so regressions bisect cleanly:
+Before adding or recommending a package / API / setting, **verify it
+exists** in the actual registry / source / docs. Do not guess from
+training data. Concrete probes:
 
-- `nvim-metals`
-- `rustaceanvim`
-- `blink.cmp`
-- `mason.nvim`
-- `mason-lspconfig.nvim`
+- **Mason**: `nvim --headless -c 'lua local r=require("mason-registry"); r.refresh(function() print(r.has_package("<name>")) vim.cmd("qa!") end)'`
+- **Treesitter**: `:lua print(require("nvim-treesitter.parsers").get_parser_configs()["<name>"] ~= nil)`
+- **lspconfig ↔ mason name xlat**: `require("mason-lspconfig").get_mappings().lspconfig_to_package["<lspconfig_name>"]`
+- **Brew**: `brew info <name>` (exit 0 if exists)
+- **Plugin API**: read source under `~/.local/share/nvim/lazy/<plugin>/`
 
-`:UpdateAll` filters them out. Use `:Lazy update <name>` instead.
+Single-shot rule: **zero broken-on-launch commits** caused by
+unverified package or API names.
 
-## Done checklist
+### Code-comment policy
 
-- `make test` green
-- `:checkhealth` (via `make health`) surfaces no new ERROR / WARNING
-- Startup time within budget: 80 ms local, 200 ms CI macOS, 150 ms
-  CI Linux
+- Comments document **why**, not what. Identifiers carry the what.
+- No phase numbers, roadmap references, or punch-list IDs.
+  Cross-link by `docs/DESIGN.md "<section name>"` (or other doc /
+  section name) so renumbering never rots the cross-link.
+
+### Lockfile discipline
+
+Never bump `lazy-lock.json` or `mason-lock.json` as a side effect.
+When `:Lazy install` of a new plugin re-resolves unrelated branch
+tips, restore the lockfile and add only the single new entry by
+hand. Same rule for mason-lock.
+
+### When asked an open question
+
+Investigate before suggesting. If a recommendation depends on the
+current state of an external registry / file / API / lock, query
+the live state — don't recall from prior knowledge.
 
 ## Rejected Findings
+
+Patterns or suggestions previously evaluated and **rejected** for
+this config. Format: `finding -- reason`. Future agents read this
+before re-proposing them.
 
 (none yet)
