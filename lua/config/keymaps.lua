@@ -21,3 +21,13 @@ map({ "n", "i", "x" }, "<C-s>", "<cmd>write<CR>", { desc = "Save" })
 map("n", "<leader>ws", "<C-w>s", { desc = "Split window" })
 map("n", "<leader>wv", "<C-w>v", { desc = "Vsplit window" })
 map("n", "<leader>wc", "<C-w>c", { desc = "Close window" })
+
+-- Preserve Terminal mode on mouse-wheel scroll. Default behaviour drops
+-- the user into Normal mode for viewport scroll, which is jarring inside
+-- a live shell pane (mode flips silently and the next keystroke goes to
+-- vim rather than the shell). Trade-off: scrollback through the
+-- embedded terminal now needs an explicit <esc><esc> (toggleterm
+-- on_open mapping); the common case (typing in a shell while a long
+-- buffer of prior output trails off-screen) stays smooth.
+map("t", "<ScrollWheelUp>", "<Nop>")
+map("t", "<ScrollWheelDown>", "<Nop>")

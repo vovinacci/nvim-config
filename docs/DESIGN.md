@@ -241,6 +241,13 @@ usually owns those keys at the next layer up.
 To scroll/yank terminal output: `<esc><esc>` (toggleterm) or
 `<C-\\><C-n>`. The next `WinEnter` will re-insert.
 
+Mouse-wheel scroll in Terminal mode is mapped to `<Nop>` in
+lua/config/keymaps.lua. Default Neovim behaviour treats wheel events
+as Normal-mode viewport scroll, which silently flips the buffer mode
+and steals the next keystroke from the shell -- jarring inside a
+live REPL. With the no-op, mode stays sticky; scrollback is reachable
+via the explicit `<esc><esc>` escape.
+
 ## Dedicated REPL terminals
 
 `lua/util/dedicated_terms.lua` memoises toggleterm `Terminal:new`
