@@ -8,3 +8,6 @@ spell/*.add.spl
 
 # Per-machine config layer. Tracked template: lua/config/local.lua.example.
 lua/config/local.lua
+
+# oh-my-claudecode session state (per-machine, never committed).
+.omc/
