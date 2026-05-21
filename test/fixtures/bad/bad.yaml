@@ -1,0 +1,4 @@
+key: value
+nested:
+   indent_wrong: too_many_spaces
+trailing_newlines_missing: true
