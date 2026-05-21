@@ -115,6 +115,10 @@ Highlights:
 | `<leader>dr` / `dl`       | DAP: open REPL / run last               |
 | `<leader>du`              | DAP: toggle dap-ui                      |
 | `<leader>dT`              | DAP: debug nearest Go test              |
+| `<leader>Tt` / `TT` / `Ta` | Test: nearest / file / project         |
+| `<leader>Td`              | Test: debug nearest (DAP)               |
+| `<leader>Ts` / `To` / `TO` | Test: summary / output / output panel  |
+| `<leader>Tr` / `Tx`       | Test: run last / stop                   |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |
