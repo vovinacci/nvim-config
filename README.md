@@ -11,16 +11,51 @@ Design rationale and architectural decisions live in
 
 ## Install
 
+The repo is a self-contained nvim configuration. Install = clone the
+source somewhere in your dev tree, then symlink that path into XDG
+config (`$XDG_CONFIG_HOME/nvim`, default `~/.config/nvim`). nvim
+picks it up natively from there.
+
+No `install.sh` ships in this repo on purpose: orchestration (clone +
+symlink + backup of pre-existing config + Brewfile) belongs in
+[vovinacci/dotfiles](https://github.com/vovinacci/dotfiles). This
+README documents the contract; dotfiles' bootstrap script implements
+it.
+
+### Manual install
+
 ```sh
-git clone https://github.com/vovinacci/nvim-config.git ~/src/vovinacci/nvim-config
-ln -s ~/src/vovinacci/nvim-config ~/.config/nvim
+# 1. Pick a source location (default below; override with WORKSPACE=...).
+WORKSPACE="${WORKSPACE:-$HOME/src/vovinacci}"
+git clone https://github.com/vovinacci/nvim-config.git "$WORKSPACE/nvim-config"
+
+# 2. Back up any pre-existing config, then symlink.
+TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+[ -e "$TARGET" ] && [ ! -L "$TARGET" ] && \
+  mv "$TARGET" "$TARGET.bak.$(date +%Y%m%d%H%M%S)"
+ln -s "$WORKSPACE/nvim-config" "$TARGET"
+
+# 3. Launch -- lazy.nvim bootstraps and installs all pinned plugins.
 nvim
 ```
 
-First launch bootstraps lazy.nvim and installs all plugin pins from
-`lazy-lock.json`. After that, run `:BootstrapTools` (or `make
-bootstrap`) once to install every mason package, LSP server, and
-metals jars.
+After the first launch, run `:BootstrapTools` (or `make bootstrap`)
+once to install every mason package, LSP server, and metals jars.
+
+### Coexisting with another nvim config (NVIM_APPNAME)
+
+To run this config side-by-side with another (LazyVim, kickstart,
+etc.) without disturbing `~/.config/nvim`:
+
+```sh
+ln -s "$WORKSPACE/nvim-config" ~/.config/nvim-vovinacci
+alias nv='NVIM_APPNAME=nvim-vovinacci nvim'
+```
+
+`nv` runs this config from `~/.config/nvim-vovinacci`; bare `nvim`
+keeps using whatever lives at `~/.config/nvim`. Data and cache dirs
+are split the same way (`~/.local/share/nvim-vovinacci`,
+`~/.cache/nvim-vovinacci`), so plugin state never collides.
 
 ### System dependencies
 
