@@ -64,9 +64,9 @@ First launch bootstraps lazy.nvim and installs all plugins.
 
 macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint`
 
-System packages are tracked by [dotfiles](../dotfiles); this list is
-the requirements view. Bootstrap a new machine via dotfiles' Brewfile,
-not via this README.
+System packages are tracked by [vovinacci/dotfiles](https://github.com/vovinacci/dotfiles);
+this list is the requirements view. Bootstrap a new machine via
+dotfiles' Brewfile, not via this README.
 
 Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
