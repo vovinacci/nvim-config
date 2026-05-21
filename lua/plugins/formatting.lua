@@ -34,6 +34,8 @@ return {
         json = { "prettier" },
         markdown = { "prettier" },
         terraform = { "terraform_fmt" },
+        scala = { "scalafmt" },
+        sbt = { "scalafmt" },
       },
       format_on_save = function(bufnr)
         if vim.b[bufnr].big_file then return end

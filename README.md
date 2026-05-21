@@ -7,8 +7,8 @@ for SSH, no surprises.
 
 ## Status
 
-Phase 4 in progress -- helm ftplugin shipped. nvim-metals (Scala) and
-rustaceanvim (Rust) pending.
+Phase 4 in progress -- helm ftplugin + nvim-metals (Scala) +
+mason-tool-installer shipped. rustaceanvim (Rust) pending.
 
 Shipped:
 
@@ -34,6 +34,10 @@ Shipped:
 - Helm filetype detection: `*.tpl` and `<chart>/templates/**/*.yaml`
   with `Chart.yaml` at chart root resolve to `helm`; values.yaml
   stays `yaml`.
+- Scala via nvim-metals (standalone, ft-gated on scala/sbt/java).
+  scalafmt via conform.
+- mason-tool-installer auto-installs every non-LSP mason package
+  (formatters, linters, metals) on first launch.
 
 ## Install
 
@@ -47,14 +51,27 @@ First launch bootstraps lazy.nvim and installs all plugins.
 
 ### System dependencies
 
-| Tool          | Used by                       |
-|---------------|-------------------------------|
-| `tree-sitter` | nvim-treesitter parser builds |
-| `fzf`         | fzf-lua                       |
-| `ripgrep`     | fzf-lua live grep             |
-| `fd`          | fzf-lua file scan, projects   |
+| Tool             | Used by                            |
+|------------------|------------------------------------|
+| `tree-sitter`    | nvim-treesitter parser builds      |
+| `fzf`            | fzf-lua                            |
+| `ripgrep`        | fzf-lua live grep                  |
+| `fd`             | fzf-lua file scan, projects        |
+| JDK 11+          | nvim-metals (Scala LSP runtime)    |
+| `terraform` / `tofu` | terraform_fmt (conform), optional |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd`
+macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21`
+
+Terraform CLI is HashiCorp BSL since 2023. Choose one:
+
+- `brew install hashicorp/tap/terraform` (HashiCorp Terraform, BSL)
+- `brew install opentofu` (OpenTofu, Linux Foundation fork, MPL-2.0)
+
+Either provides the `*fmt` subcommand conform uses.
+
+Mason packages (formatters, linters, metals) auto-install on first
+nvim launch via mason-tool-installer. LSP servers auto-install via
+mason-lspconfig. No manual `:MasonInstall` step needed.
 
 ## Per-machine config
 
@@ -81,6 +98,7 @@ Highlights:
 | `<C-\>`        | Toggle terminal (default: bottom)   |
 | `<leader>tt`   | Toggle terminal                     |
 | `<leader>tb`/`tf`/`tv` | Bottom / float / vertical term |
+| `<leader>ts`   | sbt shell (persistent REPL)         |
 | `<C-h/j/k/l>`  | Move between splits + tmux panes    |
 | `gz`-prefix    | mini.surround (add/change/delete)   |
 | `s`            | flash.nvim jump                     |

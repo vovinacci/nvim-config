@@ -76,6 +76,30 @@ local INLAY_HINT_FILETYPES = {
   scala = true,
 }
 
+-- Mason packages auto-installed by mason-tool-installer on first launch.
+-- Aggregates the binaries declared by conform (formatters), nvim-lint
+-- (linters), and standalone language plugins (metals). LSP servers in
+-- SERVERS are NOT listed here -- mason-lspconfig handles those via
+-- ensure_installed. terraform_fmt skipped: it ships with the terraform
+-- CLI, not as a separate mason package.
+local MASON_TOOLS = {
+  -- formatters (conform)
+  "stylua",
+  "gofumpt",
+  "goimports",
+  "shfmt",
+  "prettier",
+  "scalafmt",
+  -- linters (nvim-lint)
+  "shellcheck",
+  "yamllint",
+  "hadolint",
+  "golangci-lint",
+  "tflint",
+  -- standalone language servers (nvim-metals)
+  "metals",
+}
+
 local function on_attach(client, bufnr)
   -- Punch-list #5: conform.nvim is the single formatter (3b). Disable LSP
   -- formatting now so users do not get LSP-formatted writes between 3a and 3b.
@@ -126,6 +150,21 @@ return {
     build = ":MasonUpdate",
     opts = {
       ui = { border = "rounded", icons = { package_installed = "v", package_pending = "*", package_uninstalled = "x" } },
+    },
+  },
+  {
+    -- Single source of truth for non-LSP mason packages. Runs on startup
+    -- (run_on_start=true) so a fresh clone gets every formatter/linter/
+    -- standalone-LSP without manual :MasonInstall ceremony. LSP servers in
+    -- SERVERS are auto-installed by mason-lspconfig separately.
+    "WhoIsSethDaniel/mason-tool-installer.nvim",
+    dependencies = { "mason-org/mason.nvim" },
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {
+      ensure_installed = MASON_TOOLS,
+      auto_update = false,
+      run_on_start = true,
+      start_delay = 3000,
     },
   },
   {
