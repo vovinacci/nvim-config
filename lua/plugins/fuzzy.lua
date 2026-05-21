@@ -59,7 +59,6 @@ local function project_picker()
         local target = selected[1]
         pcall(function() require("neo-tree.command").execute({ action = "close" }) end)
         vim.api.nvim_set_current_dir(target)
-        -- TODO Phase 7: require("persistence").load()
         vim.schedule(function()
           pcall(function() require("neo-tree.command").execute({ action = "show" }) end)
           vim.notify("cwd: " .. target, vim.log.levels.INFO)

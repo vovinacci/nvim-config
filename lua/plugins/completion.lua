@@ -1,6 +1,11 @@
 -- blink.cmp -- Rust-based fuzzy completion. Sources: LSP, path, snippets,
--- buffer. Snippet engine: LuaSnip (per design doc punch-list #13). Capabilities
--- propagate to vim.lsp.config() via lsp.lua's pcall(require("blink.cmp")...).
+-- buffer. Snippet engine is LuaSnip rather than blink's built-in: LuaSnip
+-- is the upstream-supported pipeline and plays cleanly with
+-- friendly-snippets.
+--
+-- Capabilities propagate to LSP servers via pcall(require("blink.cmp"))
+-- in lsp.lua (mason-lspconfig path) and in each standalone-plugin spec
+-- (scala.lua, rust.lua). pcall keeps LSP functional if blink is removed.
 --
 -- Build: blink.cmp ships prebuilt binaries; if absent, falls back to
 -- `cargo build --release` (Rust toolchain present, see :checkhealth blink).

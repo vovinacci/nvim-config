@@ -1,13 +1,18 @@
--- conform.nvim -- format on save with minimal diffs. LSP-side formatting
--- already disabled in lsp.lua on_attach (punch-list #5), so conform is the
--- single formatter source.
+-- conform.nvim -- format on save with minimal diffs.
+--
+-- conform is the single formatter source. lua/plugins/lsp.lua's on_attach
+-- disables documentFormattingProvider on every attaching LSP client except
+-- LSP_FORMAT_WHITELIST (currently metals only) so there is no race
+-- between LSP-side and conform-driven formatting. See docs/DESIGN.md
+-- "Formatting policy".
 --
 -- Big-file invariant: format_on_save returns nil for vim.b.big_file buffers
 -- so the BufWritePre hook short-circuits before invoking any formatter.
 --
--- Per-language formatters live in :MasonInstall (or brew) -- conform does
--- not bundle binaries. Missing-formatter behaviour: conform notifies once
--- per session, no stack trace.
+-- conform does not bundle formatter binaries: stylua / gofumpt / etc. come
+-- from MASON_TOOLS in lsp.lua; rustfmt / terraform come from the system
+-- toolchain. Missing-formatter behaviour: conform notifies once per
+-- session and skips silently.
 return {
   {
     "stevearc/conform.nvim",

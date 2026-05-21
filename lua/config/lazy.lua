@@ -1,5 +1,6 @@
--- Bootstrap lazy.nvim. Empty plugin spec for now; plugin specs land
--- in lua/plugins/ in later phases (see docs/DESIGN.md Section 24).
+-- Bootstrap lazy.nvim. Plugin specs are imported from lua/plugins/ via
+-- the lazy.setup() spec block at the bottom of this file. See
+-- docs/DESIGN.md "Module layout" and "Lazy-loading discipline".
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"

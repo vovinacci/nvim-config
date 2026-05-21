@@ -1,40 +1,48 @@
 # Agent Rules - nvim-config
 
 Inherits personal global rules (`~/.config/agents/personal.md`).
-Layered overrides only below.
+Layered overrides only below. Design rationale lives in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## Stack
 
 NeoVim >= 0.11. Lua. lazy.nvim plugin manager. mason.nvim for LSP /
 DAP / formatter / linter installs. Standalone language plugins:
 nvim-metals (Scala), rustaceanvim (Rust). Cross-platform: macOS and
-Linux. Design doc: `docs/DESIGN.md` (added in Phase 6).
+Linux.
 
 ## Build & Test
 
-Phase 1+ provides:
+`make help` enumerates targets. Most-used:
 
-- `make smoke-test` - headless plugin / keymap / option checks
-- `make lsp-test` - LSP attach + diagnostics
-- `make startup-time` - assert startup under threshold
-- `make health` - `:checkhealth config`
-- `make check-lockfile` - lazy-lock.json clean
-- `make lint` / `make fmt` - stylua
-
-Until Phase 1 lands, only smoke is `nvim --headless -c "qa!"` exits 0
-with zero stderr.
+- `make test` — full suite: smoke + filetype detection + LSP attach +
+  lockfile drift + lint.
+- `make smoke-test` — headless launch exits 0 with zero stderr.
+- `make lsp-test` — per-fixture LSP attach. Skips when the mason
+  package is not installed.
+- `make startup-time` — asserts cold start <= 80 ms (override via
+  `STARTUP_BUDGET=N`).
+- `make check-lockfile` — `lazy-lock.json` and `mason-lock.json` match
+  HEAD; flags side-effect bumps.
+- `make lint` / `make fmt` — stylua --check / format. Prefers system
+  stylua, falls back to the mason-installed copy.
+- `make bootstrap` — wraps `:BootstrapTools` (mason packages + LSP
+  servers + metals jars).
+- `make update` — wraps `:UpdateAll` (bulk update non-quarantined
+  plugins + mason tools).
 
 ## Repo conventions
 
-- Lua style: stylua, 2-space indent, double quotes, 120 cols.
+- Lua style: stylua governs the file via `.stylua.toml`. 2-space
+  indent, double quotes, 120 cols, single-line guards collapsed.
 - One plugin per file in `lua/plugins/` unless tight group.
 - Prefer `opts` over `config` in plugin specs.
-- LSP additions must list (a) Mason package name, (b) lspconfig
-  name, (c) on_attach exceptions.
-- Lockfile: never bump `lazy-lock.json` as side effect; only via
-  `:Lazy update` (user-initiated). `lazy-lock.json` IS committed and
-  IS NOT in `.gitignore`.
-- Mason registry pin documented in `plugins/lsp.lua` once added.
+- LSP additions must list (a) mason package name, (b) lspconfig name,
+  (c) any `on_attach` exception via `LSP_FORMAT_WHITELIST`.
+- Lockfile: never bump `lazy-lock.json` or `mason-lock.json` as a
+  side effect; only via user-initiated `:Lazy update*` /
+  `:MasonInstall*`. Both files ARE committed and ARE NOT in
+  `.gitignore`.
 - Big-file handler invariants: do not enable LSP / treesitter for
   buffers where `vim.b.big_file == true`.
 - Per-machine config: `lua/config/local.lua` (gitignored). Tracked
@@ -44,6 +52,11 @@ with zero stderr.
   tracked Lua.
 - AGENTS.md is canonical. `CLAUDE.md` and `.cursor/rules` are
   symlinks to it; do not convert to regular files.
+- Code comments document WHY, not WHAT. Identifiers carry the WHAT.
+  No phase numbers, roadmap references, or punch-list IDs in code:
+  the design doc is the canonical reference; cross-link by section
+  name (e.g. `docs/DESIGN.md "Big-file invariants"`) rather than
+  number so renumbering does not rot.
 
 ## Quarantine list
 
@@ -55,12 +68,14 @@ Bump these one-per-commit so regressions bisect cleanly:
 - `mason.nvim`
 - `mason-lspconfig.nvim`
 
+`:UpdateAll` filters them out. Use `:Lazy update <name>` instead.
+
 ## Done checklist
 
 - `make test` green
-- `:checkhealth config` no new red
-- Startup time within budget (local 80ms, CI macOS 200ms, CI Linux
-  150ms)
+- `:checkhealth` (via `make health`) surfaces no new ERROR / WARNING
+- Startup time within budget: 80 ms local, 200 ms CI macOS, 150 ms
+  CI Linux
 
 ## Rejected Findings
 

@@ -19,8 +19,10 @@ vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter", "WinEnter" }, {
 })
 
 -- Big-file handler: disable expensive features for files > 1MB.
--- See docs/DESIGN.md Section 19. LSP detach uses vim.lsp.stop_client
--- (punch-list #4); vim.lsp.buf_detach_client was removed.
+-- 1MB matches the empirical point where treesitter incremental parsing
+-- starts dropping frames. LSP detach uses vim.lsp.stop_client because
+-- vim.lsp.buf_detach_client was removed upstream. See docs/DESIGN.md
+-- "Big-file invariants".
 local big_file_group = vim.api.nvim_create_augroup("BigFile", { clear = true })
 vim.api.nvim_create_autocmd("BufReadPre", {
   group = big_file_group,
@@ -49,14 +51,15 @@ vim.api.nvim_create_autocmd("BufReadPre", {
 -- Auto-quit when only auxiliary windows remain (neo-tree, qf, help, plus
 -- empty unmodified [No Name] scratch). Lets a single :q on the editing
 -- window exit nvim cleanly when the rest of the tab is just the explorer.
--- Modified buffers still prompt because :qa honors them. See punch-list
--- #42 for AUX-extension policy.
+-- Modified buffers still prompt because :qa honors them. To add a new
+-- aux plugin to the policy, extend AUX_FT below; see docs/DESIGN.md
+-- "AUX buffer auto-quit".
 local AUX_FT = {
   ["neo-tree"] = true,
   ["neo-tree-popup"] = true,
   qf = true,
   help = true,
-  Outline = true, -- punch-list #42: outline.nvim sidebar (Phase 3a)
+  Outline = true,
 }
 local function is_aux_buf(buf)
   if AUX_FT[vim.bo[buf].filetype] then return true end

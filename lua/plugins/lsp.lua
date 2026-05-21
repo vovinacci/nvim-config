@@ -1,13 +1,13 @@
 -- LSP stack: mason + mason-lspconfig (v2 API) + lspconfig + fidget + outline.
--- Phase 3a -- servers only. Completion (blink.cmp), formatting (conform),
--- linting (nvim-lint) ship in 3b. Per-language plugins (metals, rustaceanvim)
--- ship in Phase 4.
 --
--- Big-file invariant: lua/config/autocmds.lua already detaches LSP via
--- vim.lsp.stop_client(client_id, true) for vim.b.big_file == true buffers.
--- No additional guard needed here.
+-- This file owns SERVERS (mason-lspconfig-managed) and MASON_TOOLS (every
+-- non-LSP mason package). Standalone-plugin servers (metals, rustaceanvim)
+-- live in their own files and MUST NOT appear in SERVERS or both attach
+-- paths would race for the same buffer. See docs/DESIGN.md "LSP setup".
 --
--- Server set is documented in docs/DESIGN.md (cheeky-bubbling-hamming.md) §4.
+-- Big-file invariant (docs/DESIGN.md "Big-file invariants"):
+-- lua/config/autocmds.lua detaches LSP via vim.lsp.stop_client for
+-- vim.b.big_file buffers; no additional guard needed here.
 local SERVERS = {
   lua_ls = {
     settings = {
@@ -41,8 +41,9 @@ local SERVERS = {
     },
   },
   yamlls = {
-    -- Excludes helm filetype (Phase 4 ftplugin will set bo.filetype = "helm").
-    -- Punch-list #8 forward-compat.
+    -- Exclude "helm" filetype: helm templates contain Go template syntax
+    -- ({{ .Values.foo }}) that yamlls reports as parse errors. The helm
+    -- ft is set by lua/config/filetypes.lua and styled by ftplugin/helm.lua.
     filetypes = { "yaml" },
     settings = {
       yaml = {
