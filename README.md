@@ -109,6 +109,12 @@ Highlights:
 | `<leader>xq` / `xl`       | Trouble: quickfix / loclist             |
 | `<leader>qs` / `ql` / `qS` | Session: load cwd / load last / select |
 | `<leader>qd`              | Session: stop saving                    |
+| `<leader>db` / `dB`       | DAP: toggle / conditional breakpoint    |
+| `<leader>dc` / `dt`       | DAP: continue / terminate               |
+| `<leader>di` / `do` / `dO` | DAP: step into / over / out            |
+| `<leader>dr` / `dl`       | DAP: open REPL / run last               |
+| `<leader>du`              | DAP: toggle dap-ui                      |
+| `<leader>dT`              | DAP: debug nearest Go test              |
 | `<C-h/j/k/l>`             | Move between splits + tmux panes        |
 | `gz`-prefix               | mini.surround (add/change/delete)       |
 | `s`                       | flash.nvim jump                         |

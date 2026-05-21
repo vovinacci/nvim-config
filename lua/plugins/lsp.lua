@@ -110,6 +110,12 @@ local MASON_TOOLS = {
   -- Rust: rust-analyzer is mason-installable. rustfmt is NOT in mason
   -- (verified) and ships with rustup; conform invokes it directly.
   "rust-analyzer",
+  -- DAP adapters: delve drives the Go debugger via nvim-dap-go;
+  -- codelldb drives Rust (rustaceanvim picks it off mason's bin dir).
+  -- Scala debugging is provided by nvim-metals natively, no mason
+  -- package required.
+  "delve",
+  "codelldb",
 }
 
 -- LSP clients allowed to keep their own formatting capability. conform owns
