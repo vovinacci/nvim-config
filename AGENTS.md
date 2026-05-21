@@ -50,8 +50,9 @@ Linux.
   machine-specific values (project roots, paths, secrets staging).
   Never commit hardcoded org names or absolute user paths into
   tracked Lua.
-- AGENTS.md is canonical. `CLAUDE.md` and `.cursor/rules` are
-  symlinks to it; do not convert to regular files.
+- AGENTS.md is the single source of truth for AI tool rules. No
+  per-tool aliases (CLAUDE.md, .cursor/rules, CONVENTIONS.md, ...);
+  tools that do not honor AGENTS.md natively are out of scope.
 - Code comments document WHY, not WHAT. Identifiers carry the WHAT.
   No phase numbers, roadmap references, or punch-list IDs in code:
   the design doc is the canonical reference; cross-link by section
