@@ -1,6 +1,12 @@
 local EXCLUDES = {
-  ".git", "target", "node_modules", "vendor",
-  ".terraform", "dist", "build", "*.min.js",
+  ".git",
+  "target",
+  "node_modules",
+  "vendor",
+  ".terraform",
+  "dist",
+  "build",
+  "*.min.js",
 }
 
 local function fd_excludes()
@@ -26,7 +32,14 @@ local function project_picker()
   for _, root in ipairs(roots) do
     if vim.fn.isdirectory(root) == 1 then
       local out = vim.fn.systemlist({
-        "fd", "--type", "d", "--hidden", "-d", "4", "^\\.git$", root,
+        "fd",
+        "--type",
+        "d",
+        "--hidden",
+        "-d",
+        "4",
+        "^\\.git$",
+        root,
       })
       for _, gitdir in ipairs(out) do
         local proj = vim.fs.dirname(gitdir)

@@ -25,9 +25,7 @@ return {
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
     lazy = false,
-    build = function()
-      require("nvim-treesitter").install(parsers, { summary = true }):wait(300000)
-    end,
+    build = function() require("nvim-treesitter").install(parsers, { summary = true }):wait(300000) end,
     config = function()
       -- Idempotent: installs missing parsers async on subsequent sessions.
       require("nvim-treesitter").install(parsers)
@@ -36,12 +34,8 @@ return {
         group = vim.api.nvim_create_augroup("nvim_treesitter_start", { clear = true }),
         callback = function(ev)
           local buf = ev.buf
-          if vim.b[buf].big_file then
-            return
-          end
-          if vim.api.nvim_buf_line_count(buf) > 50000 then
-            return
-          end
+          if vim.b[buf].big_file then return end
+          if vim.api.nvim_buf_line_count(buf) > 50000 then return end
           if pcall(vim.treesitter.start, buf) then
             vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
           end
@@ -62,9 +56,7 @@ return {
 
       local select = require("nvim-treesitter-textobjects.select")
       local function pick(query)
-        return function()
-          select.select_textobject(query, "textobjects")
-        end
+        return function() select.select_textobject(query, "textobjects") end
       end
       local map = vim.keymap.set
       map({ "x", "o" }, "af", pick("@function.outer"), { desc = "Outer function" })

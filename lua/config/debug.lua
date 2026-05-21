@@ -5,18 +5,14 @@
 
 local function collect()
   local lines = {}
-  local function add(s)
-    table.insert(lines, s)
-  end
+  local function add(s) table.insert(lines, s) end
 
   add("# DebugInfo " .. os.date("%Y-%m-%d %H:%M:%S"))
   add("")
 
   add("## NeoVim")
   for _, line in ipairs(vim.split(vim.fn.execute("version"), "\n")) do
-    if line ~= "" then
-      add(line)
-    end
+    if line ~= "" then add(line) end
   end
   add("")
 
@@ -32,9 +28,7 @@ local function collect()
     local plugins = lazy.plugins()
     add("plugin_count = " .. #plugins)
     local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
-    if vim.fn.filereadable(lockfile) == 1 then
-      add("lockfile     = " .. lockfile)
-    end
+    if vim.fn.filereadable(lockfile) == 1 then add("lockfile     = " .. lockfile) end
   else
     add("lazy.nvim not loaded")
   end

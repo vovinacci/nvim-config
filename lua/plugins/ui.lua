@@ -45,9 +45,10 @@ return {
             vim.notify("Buffer modified; :w to save or :bd! to discard", vim.log.levels.WARN)
             return
           end
-          local listed = vim.tbl_filter(function(b)
-            return vim.bo[b].buflisted and b ~= buf
-          end, vim.api.nvim_list_bufs())
+          local listed = vim.tbl_filter(
+            function(b) return vim.bo[b].buflisted and b ~= buf end,
+            vim.api.nvim_list_bufs()
+          )
           if #listed > 0 then
             vim.cmd("bprevious")
           else
@@ -58,8 +59,8 @@ return {
         desc = "Delete buffer (keep split)",
       },
       { "<leader>bo", "<cmd>BufferLineCloseOthers<CR>", desc = "Close others" },
-      { "<leader>bp", "<cmd>BufferLineCyclePrev<CR>",   desc = "Prev buffer" },
-      { "<leader>bn", "<cmd>BufferLineCycleNext<CR>",   desc = "Next buffer" },
+      { "<leader>bp", "<cmd>BufferLineCyclePrev<CR>", desc = "Prev buffer" },
+      { "<leader>bn", "<cmd>BufferLineCycleNext<CR>", desc = "Next buffer" },
     },
     opts = {
       options = {
@@ -90,9 +91,7 @@ return {
       vim.opt.foldenable = true
     end,
     opts = {
-      provider_selector = function()
-        return { "treesitter", "indent" }
-      end,
+      provider_selector = function() return { "treesitter", "indent" } end,
     },
     keys = {
       { "zR", function() require("ufo").openAllFolds() end, desc = "Open all folds" },

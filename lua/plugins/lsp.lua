@@ -128,8 +128,7 @@ local function on_attach(client, bufnr)
     client.server_capabilities.documentRangeFormattingProvider = false
   end
 
-  if INLAY_HINT_FILETYPES[vim.bo[bufnr].filetype]
-    and client:supports_method("textDocument/inlayHint") then
+  if INLAY_HINT_FILETYPES[vim.bo[bufnr].filetype] and client:supports_method("textDocument/inlayHint") then
     pcall(vim.lsp.inlay_hint.enable, true, { bufnr = bufnr })
   end
 
@@ -230,9 +229,7 @@ return {
       -- completion.lua is removed -- LSP still works, just no completion.
       local caps = vim.lsp.protocol.make_client_capabilities()
       local ok_blink, blink = pcall(require, "blink.cmp")
-      if ok_blink then
-        caps = blink.get_lsp_capabilities(caps, false)
-      end
+      if ok_blink then caps = blink.get_lsp_capabilities(caps, false) end
 
       -- Schemastore catalogs -- lazy-loaded here so the heavy module loads
       -- only when LSP actually engages, not at plugin spec time.

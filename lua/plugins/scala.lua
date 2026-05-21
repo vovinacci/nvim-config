@@ -37,18 +37,14 @@ return {
       -- the pattern used in lsp.lua. pcall keeps Scala usable even if the
       -- completion plugin is removed -- LSP still works, no completion.
       local ok_blink, blink = pcall(require, "blink.cmp")
-      if ok_blink then
-        metals_config.capabilities = blink.get_lsp_capabilities(metals_config.capabilities)
-      end
+      if ok_blink then metals_config.capabilities = blink.get_lsp_capabilities(metals_config.capabilities) end
 
       -- coursier is required to bootstrap metals. On a fresh clone
       -- mason-tool-installer is still downloading it in the background when
       -- the first Scala buffer opens; calling initialize_or_attach early
       -- produces the "you don't have Coursier installed" warning from
       -- nvim-metals. Retry-poll for up to ~60s before giving up.
-      local function coursier_available()
-        return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1
-      end
+      local function coursier_available() return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1 end
 
       local function attach_when_ready(bufnr)
         if coursier_available() then
@@ -57,23 +53,27 @@ return {
         end
         local attempts = 0
         local timer = vim.uv.new_timer()
-        timer:start(2000, 2000, vim.schedule_wrap(function()
-          attempts = attempts + 1
-          if coursier_available() then
-            timer:stop(); timer:close()
-            if vim.api.nvim_buf_is_valid(bufnr) then
-              vim.api.nvim_buf_call(bufnr, function()
-                metals.initialize_or_attach(metals_config)
-              end)
+        timer:start(
+          2000,
+          2000,
+          vim.schedule_wrap(function()
+            attempts = attempts + 1
+            if coursier_available() then
+              timer:stop()
+              timer:close()
+              if vim.api.nvim_buf_is_valid(bufnr) then
+                vim.api.nvim_buf_call(bufnr, function() metals.initialize_or_attach(metals_config) end)
+              end
+            elseif attempts > 30 then
+              timer:stop()
+              timer:close()
+              vim.notify(
+                "nvim-metals: coursier still missing after 60s. Run :Mason and check the coursier package.",
+                vim.log.levels.WARN
+              )
             end
-          elseif attempts > 30 then
-            timer:stop(); timer:close()
-            vim.notify(
-              "nvim-metals: coursier still missing after 60s. Run :Mason and check the coursier package.",
-              vim.log.levels.WARN
-            )
-          end
-        end))
+          end)
+        )
       end
 
       local group = vim.api.nvim_create_augroup("nvim-metals", { clear = true })

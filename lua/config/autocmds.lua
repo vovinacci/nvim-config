@@ -3,9 +3,7 @@ local hl = vim.hl or vim.highlight
 -- Highlight yanked region briefly.
 vim.api.nvim_create_autocmd("TextYankPost", {
   group = vim.api.nvim_create_augroup("YankHighlight", { clear = true }),
-  callback = function()
-    hl.on_yank({ timeout = 200 })
-  end,
+  callback = function() hl.on_yank({ timeout = 200 }) end,
 })
 
 -- Terminal usability: enter Terminal mode on every terminal-buffer focus so
@@ -16,9 +14,7 @@ vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter", "WinEnter" }, {
   group = vim.api.nvim_create_augroup("TerminalAutoInsert", { clear = true }),
   pattern = "term://*",
   callback = function()
-    if vim.bo.buftype == "terminal" then
-      vim.cmd.startinsert()
-    end
+    if vim.bo.buftype == "terminal" then vim.cmd.startinsert() end
   end,
 })
 
@@ -37,9 +33,7 @@ vim.api.nvim_create_autocmd("BufReadPre", {
       pcall(vim.treesitter.stop, args.buf)
       vim.api.nvim_create_autocmd("LspAttach", {
         buffer = args.buf,
-        callback = function(a)
-          vim.lsp.stop_client(a.data.client_id, true)
-        end,
+        callback = function(a) vim.lsp.stop_client(a.data.client_id, true) end,
       })
       vim.opt_local.foldmethod = "manual"
       vim.opt_local.spell = false
@@ -47,10 +41,7 @@ vim.api.nvim_create_autocmd("BufReadPre", {
         pcall(vim.cmd, "IBLDisable")
         pcall(vim.cmd, "IlluminatePauseBuf")
       end)
-      vim.notify(
-        "Big file detected -- treesitter, LSP, indent guides disabled",
-        vim.log.levels.INFO
-      )
+      vim.notify("Big file detected -- treesitter, LSP, indent guides disabled", vim.log.levels.INFO)
     end
   end,
 })
@@ -65,15 +56,13 @@ local AUX_FT = {
   ["neo-tree-popup"] = true,
   qf = true,
   help = true,
-  Outline = true,        -- punch-list #42: outline.nvim sidebar (Phase 3a)
+  Outline = true, -- punch-list #42: outline.nvim sidebar (Phase 3a)
 }
 local function is_aux_buf(buf)
   if AUX_FT[vim.bo[buf].filetype] then return true end
   -- Empty [No Name] scratch in a normal (non-special) buffer slot is
   -- transient; treat as aux so post-bdelete enew + neo-tree triggers exit.
-  if vim.bo[buf].buftype == ""
-    and not vim.bo[buf].modified
-    and vim.api.nvim_buf_get_name(buf) == "" then
+  if vim.bo[buf].buftype == "" and not vim.bo[buf].modified and vim.api.nvim_buf_get_name(buf) == "" then
     return true
   end
   return false
@@ -121,9 +110,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
       -- Wipe the dir buf first. nvim auto-fills its window with a fresh
       -- [No Name], avoiding the split/enew race that produced phantom
       -- main-area windows when ordered the other way.
-      if vim.api.nvim_buf_is_valid(dir_buf) then
-        pcall(vim.api.nvim_buf_delete, dir_buf, { force = true })
-      end
+      if vim.api.nvim_buf_is_valid(dir_buf) then pcall(vim.api.nvim_buf_delete, dir_buf, { force = true }) end
       pcall(vim.cmd, "Neotree show position=left")
     end)
   end,

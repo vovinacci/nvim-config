@@ -16,9 +16,7 @@ return {
     keys = {
       {
         "<leader>lf",
-        function()
-          require("conform").format({ async = true, lsp_format = "never" })
-        end,
+        function() require("conform").format({ async = true, lsp_format = "never" }) end,
         mode = { "n", "v" },
         desc = "Format buffer/range",
       },

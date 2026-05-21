@@ -30,6 +30,4 @@ for _, c in ipairs(cases) do
   end
 end
 
-if failed > 0 then
-  vim.cmd("cq " .. failed)
-end
+if failed > 0 then vim.cmd("cq " .. failed) end

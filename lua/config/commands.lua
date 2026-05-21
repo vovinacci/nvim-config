@@ -34,9 +34,7 @@ local function ensure_mason_loaded()
   if ok then lazy.load({ plugins = MASON_PLUGINS }) end
 end
 
-local function has_coursier()
-  return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1
-end
+local function has_coursier() return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1 end
 
 local function install_metals_jars()
   -- nvim-metals is lazy-loaded on ft=scala/sbt/java. Force-load so
@@ -66,8 +64,7 @@ vim.api.nvim_create_user_command("BootstrapTools", function()
   end
 
   vim.notify(
-    "BootstrapTools: queued mason tools + LSP servers" .. metals_msg ..
-      ". Watch :Mason for progress.",
+    "BootstrapTools: queued mason tools + LSP servers" .. metals_msg .. ". Watch :Mason for progress.",
     vim.log.levels.INFO
   )
 end, { desc = "Install mason tools + LSP servers + metals jars" })
@@ -85,15 +82,16 @@ vim.api.nvim_create_user_command("UpdateAll", function()
   end
   local plugins = {}
   for _, p in pairs(lazy.plugins()) do
-    if not quarantined[p.name] then
-      table.insert(plugins, p.name)
-    end
+    if not quarantined[p.name] then table.insert(plugins, p.name) end
   end
   vim.cmd("MasonToolsUpdate")
   lazy.update({ plugins = plugins, show = true, wait = false })
   vim.notify(
-    "UpdateAll: bulk-updating " .. #plugins .. " plugins + mason tools. " ..
-      "Quarantined (bump per-commit): " .. table.concat(QUARANTINE, ", "),
+    "UpdateAll: bulk-updating "
+      .. #plugins
+      .. " plugins + mason tools. "
+      .. "Quarantined (bump per-commit): "
+      .. table.concat(QUARANTINE, ", "),
     vim.log.levels.INFO
   )
 end, { desc = "Update plugins (ex-quarantine) + mason tools" })

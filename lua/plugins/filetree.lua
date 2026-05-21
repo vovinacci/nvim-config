@@ -52,9 +52,15 @@ return {
         indent = { with_markers = true },
         git_status = {
           symbols = {
-            added = "+", modified = "~", deleted = "-",
-            renamed = ">", untracked = "?", ignored = "!",
-            unstaged = "*", staged = "@", conflict = "X",
+            added = "+",
+            modified = "~",
+            deleted = "-",
+            renamed = ">",
+            untracked = "?",
+            ignored = "!",
+            unstaged = "*",
+            staged = "@",
+            conflict = "X",
           },
         },
       },

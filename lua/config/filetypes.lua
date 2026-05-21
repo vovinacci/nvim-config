@@ -20,9 +20,7 @@ local function is_helm_template(path)
     local base = vim.fs.basename(dir)
     if base == "templates" then saw_templates = true end
     local chart = dir .. "/Chart.yaml"
-    if vim.uv.fs_stat(chart) then
-      return saw_templates
-    end
+    if vim.uv.fs_stat(chart) then return saw_templates end
     local parent = vim.fs.dirname(dir)
     if parent == dir then break end
     dir = parent

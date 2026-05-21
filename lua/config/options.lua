@@ -26,9 +26,7 @@ vim.g.loaded_netrwPlugin = 1
 -- offending plugin + line shows up in :messages / :Noice history.
 do
   local _orig = vim.deprecate
-  vim.deprecate = function(name, alt, ver, plugin, _)
-    return _orig(name, alt, ver, plugin, true)
-  end
+  vim.deprecate = function(name, alt, ver, plugin, _) return _orig(name, alt, ver, plugin, true) end
 end
 
 local opt = vim.opt

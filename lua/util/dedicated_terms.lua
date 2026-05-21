@@ -16,8 +16,6 @@ function M.get(name, opts)
   return cache[name]
 end
 
-function M.toggle(name, opts)
-  M.get(name, opts):toggle()
-end
+function M.toggle(name, opts) M.get(name, opts):toggle() end
 
 return M
