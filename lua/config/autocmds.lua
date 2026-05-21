@@ -8,6 +8,20 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+-- Terminal usability: enter Terminal mode on every terminal-buffer focus so
+-- click/<C-h/j/k/l> nav lands shell-ready. Trade-off documented in README:
+-- to scroll/yank terminal output use <esc><esc> (toggleterm) or <C-\><C-n>,
+-- but the next WinEnter will re-insert. Matches IDE-pane behaviour.
+vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter", "WinEnter" }, {
+  group = vim.api.nvim_create_augroup("TerminalAutoInsert", { clear = true }),
+  pattern = "term://*",
+  callback = function()
+    if vim.bo.buftype == "terminal" then
+      vim.cmd.startinsert()
+    end
+  end,
+})
+
 -- Big-file handler: disable expensive features for files > 1MB.
 -- See docs/DESIGN.md Section 19. LSP detach uses vim.lsp.stop_client
 -- (punch-list #4); vim.lsp.buf_detach_client was removed.

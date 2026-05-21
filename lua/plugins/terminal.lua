@@ -4,15 +4,23 @@ return {
     cmd = "ToggleTerm",
     keys = {
       { [[<C-\>]], desc = "Toggle terminal" },
-      { "<leader>Tf", "<cmd>ToggleTerm direction=float<CR>", desc = "Float term" },
-      { "<leader>Th", "<cmd>ToggleTerm direction=horizontal size=15<CR>", desc = "Horizontal term" },
-      { "<leader>Tv", "<cmd>ToggleTerm direction=vertical<CR>", desc = "Vertical term" },
+      { "<leader>tt", "<cmd>ToggleTerm<CR>", desc = "Toggle terminal" },
+      { "<leader>tb", "<cmd>ToggleTerm direction=horizontal size=15<CR>", desc = "Terminal: bottom" },
+      { "<leader>tf", "<cmd>ToggleTerm direction=float<CR>", desc = "Terminal: float" },
+      { "<leader>tv", "<cmd>ToggleTerm direction=vertical<CR>", desc = "Terminal: vertical" },
     },
     opts = {
       open_mapping = [[<C-\>]],
       shell = vim.o.shell,
-      direction = "float",
-      persist_mode = true,
+      -- Default direction: bottom horizontal dock (IDE-refugee expectation,
+      -- matches JetBrains / VSCode). <leader>tf/tv switch to float / vertical.
+      direction = "horizontal",
+      -- persist_mode=false so re-entering a toggled terminal lands in
+      -- Terminal mode (shell-ready), matching the IDE-refugee expectation
+      -- that click/focus = type. Auto-startinsert in config/autocmds.lua
+      -- handles non-toggleterm :terminal buffers.
+      persist_mode = false,
+      start_in_insert = true,
       size = function(term)
         if term.direction == "horizontal" then return 15 end
         if term.direction == "vertical" then return math.floor(vim.o.columns * 0.4) end

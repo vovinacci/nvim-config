@@ -78,7 +78,9 @@ Highlights:
 | `<leader>bd`   | Delete buffer (keeps split)         |
 | `<leader>bp`/`bn` | Prev / next buffer               |
 | `<S-h>`/`<S-l>` | Prev / next buffer (no leader)     |
-| `<C-\>`        | Toggle floating terminal            |
+| `<C-\>`        | Toggle terminal (default: bottom)   |
+| `<leader>tt`   | Toggle terminal                     |
+| `<leader>tb`/`tf`/`tv` | Bottom / float / vertical term |
 | `<C-h/j/k/l>`  | Move between splits + tmux panes    |
 | `gz`-prefix    | mini.surround (add/change/delete)   |
 | `s`            | flash.nvim jump                     |
