@@ -94,7 +94,11 @@ Highlights:
 | `<leader>fb`              | Buffers                                 |
 | `<leader>fp`              | Project picker                          |
 | `<leader>bd`              | Delete buffer (keeps split)             |
-| `<leader>bp` / `bn`       | Prev / next buffer                      |
+| `<leader>bo`              | Close other buffers                     |
+| `<leader>bl` / `br` / `bD` | Close to left / right / all            |
+| `<leader>bp` / `bP` / `bX` | Pin / pick / pick-close                |
+| `<leader>bn`              | New buffer                              |
+| `<leader>1` .. `<leader>9` | Jump to buffer N by position           |
 | `<S-h>` / `<S-l>`         | Prev / next buffer (no leader)          |
 | `<C-\>`                   | Toggle terminal (default: bottom)       |
 | `<leader>tt`              | Toggle terminal                         |

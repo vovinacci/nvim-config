@@ -59,8 +59,24 @@ return {
         desc = "Delete buffer (keep split)",
       },
       { "<leader>bo", "<cmd>BufferLineCloseOthers<CR>", desc = "Close others" },
-      { "<leader>bp", "<cmd>BufferLineCyclePrev<CR>", desc = "Prev buffer" },
-      { "<leader>bn", "<cmd>BufferLineCycleNext<CR>", desc = "Next buffer" },
+      { "<leader>bl", "<cmd>BufferLineCloseLeft<CR>", desc = "Close to left" },
+      { "<leader>br", "<cmd>BufferLineCloseRight<CR>", desc = "Close to right" },
+      { "<leader>bD", "<cmd>silent! bufdo bdelete<CR>", desc = "Close all" },
+      { "<leader>bp", "<cmd>BufferLineTogglePin<CR>", desc = "Pin / unpin" },
+      { "<leader>bP", "<cmd>BufferLinePick<CR>", desc = "Pick (letter)" },
+      { "<leader>bX", "<cmd>BufferLinePickClose<CR>", desc = "Pick-close" },
+      { "<leader>bn", "<cmd>enew<CR>", desc = "New buffer" },
+      -- Position jumps: <leader>1..9. Single-chord access for the
+      -- first nine pinned/visible buffers (matches JetBrains Cmd-1..9).
+      { "<leader>1", "<cmd>BufferLineGoToBuffer 1<CR>", desc = "Buffer 1" },
+      { "<leader>2", "<cmd>BufferLineGoToBuffer 2<CR>", desc = "Buffer 2" },
+      { "<leader>3", "<cmd>BufferLineGoToBuffer 3<CR>", desc = "Buffer 3" },
+      { "<leader>4", "<cmd>BufferLineGoToBuffer 4<CR>", desc = "Buffer 4" },
+      { "<leader>5", "<cmd>BufferLineGoToBuffer 5<CR>", desc = "Buffer 5" },
+      { "<leader>6", "<cmd>BufferLineGoToBuffer 6<CR>", desc = "Buffer 6" },
+      { "<leader>7", "<cmd>BufferLineGoToBuffer 7<CR>", desc = "Buffer 7" },
+      { "<leader>8", "<cmd>BufferLineGoToBuffer 8<CR>", desc = "Buffer 8" },
+      { "<leader>9", "<cmd>BufferLineGoToBuffer 9<CR>", desc = "Buffer 9" },
     },
     opts = {
       options = {
