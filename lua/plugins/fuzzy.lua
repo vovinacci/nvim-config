@@ -73,6 +73,13 @@ return {
     "ibhagwan/fzf-lua",
     cmd = "FzfLua",
     keys = {
+      -- Daily-driver single-chord aliases (LazyVim-convention) for the
+      -- three highest-frequency pickers. Long-form <leader>f* names are
+      -- kept for muscle memory and which-key discoverability.
+      { "<leader><space>", function() require("fzf-lua").files() end, desc = "Files (alias)" },
+      { "<leader>,", function() require("fzf-lua").buffers() end, desc = "Buffers (alias)" },
+      { "<leader>/", function() require("fzf-lua").live_grep() end, desc = "Live grep (alias)" },
+
       { "<leader>ff", function() require("fzf-lua").files() end, desc = "Files" },
       { "<leader>fg", function() require("fzf-lua").live_grep() end, desc = "Live grep" },
       { "<leader>fb", function() require("fzf-lua").buffers() end, desc = "Buffers" },

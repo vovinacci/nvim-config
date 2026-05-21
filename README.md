@@ -88,6 +88,7 @@ Highlights:
 | Key                       | Action                                  |
 |---------------------------|-----------------------------------------|
 | `<leader>e`               | Toggle neo-tree (reveal real files)     |
+| `<leader><space>` / `<leader>,` / `<leader>/` | Files / buffers / live grep (aliases) |
 | `<leader>ff`              | Find files (fzf-lua)                    |
 | `<leader>fg`              | Live grep                               |
 | `<leader>fb`              | Buffers                                 |

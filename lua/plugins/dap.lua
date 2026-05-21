@@ -60,8 +60,8 @@ return {
     ft = "go",
     dependencies = { "mfussenegger/nvim-dap" },
     opts = {},
-    keys = {
-      { "<leader>dT", function() require("dap-go").debug_test() end, desc = "DAP: debug nearest test (go)" },
-    },
+    -- :DapGoDebugTest is exposed via the plugin; <leader>Td (neotest +
+    -- DAP strategy) is the unified entry point that covers Go too, so
+    -- no need for a Go-specific keymap here.
   },
 }

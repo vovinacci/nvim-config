@@ -163,8 +163,8 @@ local function on_attach(client, bufnr)
   map("n", "K", vim.lsp.buf.hover, "LSP: hover")
   map({ "n", "v" }, "<leader>la", vim.lsp.buf.code_action, "LSP: code action")
   map("n", "<leader>lR", vim.lsp.buf.rename, "LSP: rename")
-  map("n", "<leader>ld", vim.lsp.buf.definition, "LSP: definition")
-  map("n", "<leader>lr", vim.lsp.buf.references, "LSP: references")
+  -- Definition / references are covered by vim-standard bare `gd` / `gr`
+  -- (mapped above); no <leader>l alias needed.
   map("n", "<leader>lh", function()
     local enabled = vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr })
     vim.lsp.inlay_hint.enable(not enabled, { bufnr = bufnr })
