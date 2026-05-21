@@ -1,0 +1,61 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      # CI runner is slower than dev local; budget bumped per
+      # AGENTS.md "Done checklist".
+      STARTUP_BUDGET: "200"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Neovim (stable)
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+
+      - name: Install system dependencies
+        # Mirrors docs/INSTALL.md sysdeps + the binaries lint-test
+        # spawns directly (shellcheck, hadolint, yamllint).
+        run: |
+          brew install \
+            tree-sitter-cli \
+            ripgrep \
+            fd \
+            fzf \
+            yamllint \
+            shellcheck \
+            hadolint \
+            coursier \
+            openjdk@21 \
+            lazygit
+
+      - name: Cache nvim plugin + mason state
+        uses: actions/cache@v4
+        with:
+          # ~/.local/share/nvim covers both lazy.nvim's plugin
+          # checkouts and mason's installed binaries.
+          path: |
+            ~/.local/share/nvim
+            ~/.cache/coursier
+          key: ${{ runner.os }}-nvim-${{ hashFiles('lazy-lock.json', 'mason-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nvim-
+
+      - name: Bootstrap (mason packages + LSP servers + metals jars)
+        run: make bootstrap
+
+      - name: Tests
+        run: make test
+
+      - name: Startup time
+        run: make startup-time
