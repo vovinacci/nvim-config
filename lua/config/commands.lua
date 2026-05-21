@@ -53,21 +53,73 @@ local function wait_for_mason_installs(timeout_ms)
   end, 500)
 end
 
-local function install_metals_jars()
-  -- nvim-metals' install_or_update needs a primed config cache and a
-  -- valid scala buffer; both require interactive use. Skip in headless
-  -- and tell the user. For interactive sessions, :MetalsInstall (which
-  -- this delegates to) is async -- user can watch the message area.
-  if is_headless() then
-    vim.notify(
-      "BootstrapTools: metals jar install skipped (needs interactive nvim + scala buffer). "
-        .. "Open any .scala file once, then run :MetalsInstall.",
-      vim.log.levels.WARN
-    )
-    return
-  end
+local function load_nvim_metals()
   local ok_lazy, lazy = pcall(require, "lazy")
   if ok_lazy then lazy.load({ plugins = { "nvim-metals" } }) end
+end
+
+-- nvim-metals' install_or_update reads from a config cache that
+-- only initialize_or_attach populates. initialize_or_attach in turn
+-- requires a buffer backed by an on-disk file (it calls
+-- vim.loop.fs_stat on the buffer name before doing anything else).
+-- For headless `make bootstrap` we synthesise that prerequisite:
+-- write a temp .scala file, open it, let our FileType autocmd run
+-- through attach_when_ready (which calls initialize_or_attach once
+-- coursier is on PATH), then call install_or_update(true) to block
+-- until the metals jars finish downloading. Cleanup removes the
+-- scratch file and wipes the buffer.
+local function install_metals_jars_headless()
+  if not has_coursier() then return false, "coursier missing" end
+  load_nvim_metals()
+
+  local tmpfile = vim.fn.tempname() .. ".scala"
+  local fd = io.open(tmpfile, "w")
+  if not fd then return false, "cannot create tempfile " .. tmpfile end
+  fd:write("object Scratch\n")
+  fd:close()
+
+  local bufnr = vim.fn.bufadd(tmpfile)
+  vim.fn.bufload(bufnr)
+  vim.api.nvim_set_current_buf(bufnr)
+  -- Force the FileType event in case the bufload above already ran
+  -- past it without our autocmd registered.
+  vim.bo[bufnr].filetype = "scala"
+
+  -- Wait for our FileType autocmd to call initialize_or_attach,
+  -- which sets the metals config cache.
+  local ok_conf, conf = pcall(require, "metals.config")
+  if not ok_conf then return false, "metals.config require failed" end
+  local primed = vim.wait(10000, function() return conf.get_config_cache() ~= nil end, 200)
+  if not primed then return false, "metals config cache never primed" end
+
+  -- Sync install. install_or_update(true) blocks until the cs
+  -- bootstrap process exits.
+  local ok_install, install = pcall(require, "metals.install")
+  if not ok_install then return false, "metals.install require failed" end
+  install.install_or_update(true)
+
+  -- Cleanup.
+  pcall(vim.api.nvim_buf_delete, bufnr, { force = true })
+  os.remove(tmpfile)
+  return true
+end
+
+local function install_metals_jars()
+  if not has_coursier() then return end
+  if is_headless() then
+    local ok, err = install_metals_jars_headless()
+    if not ok then
+      vim.notify(
+        "BootstrapTools: metals jar install failed: "
+          .. err
+          .. ". "
+          .. "Open any .scala file interactively and run :MetalsInstall.",
+        vim.log.levels.WARN
+      )
+    end
+    return
+  end
+  load_nvim_metals()
   pcall(vim.cmd, "MetalsInstall")
 end
 
@@ -89,7 +141,7 @@ vim.api.nvim_create_user_command("BootstrapTools", function()
   local metals_msg
   if has_coursier() then
     install_metals_jars()
-    metals_msg = is_headless() and " (metals: open scala buffer + :MetalsInstall interactively)" or " + metals jars"
+    metals_msg = " + metals jars"
   else
     metals_msg = " (metals jars skipped: brew install coursier first)"
   end
