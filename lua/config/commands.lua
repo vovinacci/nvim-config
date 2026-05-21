@@ -34,6 +34,20 @@ local function ensure_mason_loaded()
   if ok then lazy.load({ plugins = MASON_PLUGINS }) end
 end
 
+local function has_coursier()
+  return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1
+end
+
+local function install_metals_jars()
+  -- nvim-metals is lazy-loaded on ft=scala/sbt/java. Force-load so
+  -- :MetalsInstall is registered, then invoke it. The command itself
+  -- handles the coursier shell-out and writes metals jars into the
+  -- coursier cache (~/Library/Caches/Coursier/...).
+  local ok_lazy, lazy = pcall(require, "lazy")
+  if ok_lazy then lazy.load({ plugins = { "nvim-metals" } }) end
+  pcall(vim.cmd, "MetalsInstall")
+end
+
 vim.api.nvim_create_user_command("BootstrapTools", function()
   -- Loading mason-lspconfig triggers its ensure_installed (lspconfig
   -- names from SERVERS in lua/plugins/lsp.lua, translated to mason pkg
@@ -42,12 +56,21 @@ vim.api.nvim_create_user_command("BootstrapTools", function()
   -- harmless and useful as a re-trigger after editing MASON_TOOLS.
   ensure_mason_loaded()
   vim.cmd("MasonToolsInstall")
+
+  local metals_msg
+  if has_coursier() then
+    install_metals_jars()
+    metals_msg = " + metals jars"
+  else
+    metals_msg = " (metals jars skipped: brew install coursier first)"
+  end
+
   vim.notify(
-    "BootstrapTools: mason-tool-installer queued MASON_TOOLS; " ..
-      "mason-lspconfig is auto-installing SERVERS. Watch :Mason.",
+    "BootstrapTools: queued mason tools + LSP servers" .. metals_msg ..
+      ". Watch :Mason for progress.",
     vim.log.levels.INFO
   )
-end, { desc = "Install every mason tool + LSP server" })
+end, { desc = "Install mason tools + LSP servers + metals jars" })
 
 vim.api.nvim_create_user_command("UpdateAll", function()
   ensure_mason_loaded()
