@@ -7,7 +7,8 @@ for SSH, no surprises.
 
 ## Status
 
-Phase 2 -- core editor + navigation/fuzzy/terminal. No LSP yet.
+Phase 4 in progress -- helm ftplugin shipped. nvim-metals (Scala) and
+rustaceanvim (Rust) pending.
 
 Shipped:
 
@@ -21,6 +22,18 @@ Shipped:
 - fzf-lua (files, grep, buffers, projects, diagnostics)
 - toggleterm (float / horizontal / vertical)
 - Big-file handler (>1MB disables treesitter / LSP / indent-guides)
+- LSP: mason + mason-lspconfig (v2 API) + lspconfig + fidget +
+  outline.nvim. Servers: lua_ls, gopls, yamlls, jsonls, bashls,
+  terraformls, dockerls, taplo. Inlay hints for go/lua/rust/scala.
+- Completion: blink.cmp + LuaSnip + friendly-snippets
+- Formatting: conform.nvim (stylua, gofumpt+goimports, shfmt,
+  prettier, terraform_fmt). LSP-side formatting disabled.
+- Linting: nvim-lint (shellcheck, yamllint, hadolint, golangcilint,
+  tflint)
+- Schemastore: lazy-loaded for jsonls + yamlls
+- Helm filetype detection: `*.tpl` and `<chart>/templates/**/*.yaml`
+  with `Chart.yaml` at chart root resolve to `helm`; values.yaml
+  stays `yaml`.
 
 ## Install
 
