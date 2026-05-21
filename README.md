@@ -69,9 +69,13 @@ Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
 Either provides the `*fmt` subcommand conform uses.
 
-Mason packages (formatters, linters, metals) auto-install on first
-nvim launch via mason-tool-installer. LSP servers auto-install via
-mason-lspconfig. No manual `:MasonInstall` step needed.
+Mason packages (formatters, linters, metals, coursier) auto-install
+on first nvim launch via mason-tool-installer. LSP servers auto-install
+via mason-lspconfig. No manual `:MasonInstall` step needed.
+
+For Scala: mason fetches `coursier` and uses it to bootstrap metals,
+so only the JDK is a true system prerequisite. `brew install coursier`
+is NOT needed.
 
 ## Per-machine config
 
