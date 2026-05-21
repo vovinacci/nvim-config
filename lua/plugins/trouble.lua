@@ -15,7 +15,11 @@ return {
       { "<leader>xx", "<cmd>Trouble diagnostics toggle<CR>", desc = "Trouble: diagnostics (workspace)" },
       { "<leader>xd", "<cmd>Trouble diagnostics toggle filter.buf=0<CR>", desc = "Trouble: diagnostics (buffer)" },
       { "<leader>xs", "<cmd>Trouble symbols toggle focus=false<CR>", desc = "Trouble: symbols" },
-      { "<leader>xr", "<cmd>Trouble lsp toggle focus=false win.position=right<CR>", desc = "Trouble: LSP refs/defs/impls" },
+      {
+        "<leader>xr",
+        "<cmd>Trouble lsp toggle focus=false win.position=right<CR>",
+        desc = "Trouble: LSP refs/defs/impls",
+      },
       { "<leader>xq", "<cmd>Trouble qflist toggle<CR>", desc = "Trouble: quickfix" },
       { "<leader>xl", "<cmd>Trouble loclist toggle<CR>", desc = "Trouble: loclist" },
     },
