@@ -31,7 +31,24 @@ local QUARANTINE = {
   "mason-lspconfig.nvim",
 }
 
+-- Mason ecosystem plugins are lazy-loaded on BufReadPre/BufNewFile, so the
+-- :Mason*/MasonTools* commands are not registered until the user opens a
+-- file. Force-load them before invoking so :BootstrapTools / :UpdateAll
+-- work from a cold start with no buffers.
+local MASON_PLUGINS = {
+  "mason.nvim",
+  "mason-lspconfig.nvim",
+  "mason-tool-installer.nvim",
+  "mason-lock.nvim",
+}
+
+local function ensure_mason_loaded()
+  local ok, lazy = pcall(require, "lazy")
+  if ok then lazy.load({ plugins = MASON_PLUGINS }) end
+end
+
 vim.api.nvim_create_user_command("BootstrapTools", function()
+  ensure_mason_loaded()
   vim.cmd("MasonToolsInstall")
   vim.cmd("MasonInstall " .. table.concat(LSP_SERVERS, " "))
   vim.notify(
@@ -42,6 +59,7 @@ vim.api.nvim_create_user_command("BootstrapTools", function()
 end, { desc = "Install every mason tool + LSP server" })
 
 vim.api.nvim_create_user_command("UpdateAll", function()
+  ensure_mason_loaded()
   local ok_lazy, lazy = pcall(require, "lazy")
   if not ok_lazy then
     vim.notify("UpdateAll: lazy.nvim not loaded", vim.log.levels.ERROR)
