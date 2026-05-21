@@ -28,6 +28,32 @@ return {
           require("persistence").load()
         end,
       })
+
+      -- Conditionally restore neo-tree: :mksession captures the tree
+      -- window slot but neo-tree's own rendering does not survive
+      -- restart. Snapshot the open-state at save time into an uppercase
+      -- vim.g var (:h sessionoptions "globals" only saves G[A-Z][^a-z]+),
+      -- then re-open Neotree on load only when the snapshot says so.
+      local function neotree_visible()
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neo-tree" then return true end
+        end
+        return false
+      end
+
+      local group = vim.api.nvim_create_augroup("PersistenceNeoTree", { clear = true })
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "PersistenceSavePre",
+        callback = function() vim.g.NEOTREE_WAS_OPEN = neotree_visible() end,
+      })
+      vim.api.nvim_create_autocmd("User", {
+        group = group,
+        pattern = "PersistenceLoadPost",
+        callback = function()
+          if vim.g.NEOTREE_WAS_OPEN then pcall(vim.cmd, "Neotree show position=left") end
+        end,
+      })
     end,
     keys = {
       { "<leader>qs", function() require("persistence").load() end, desc = "Session: load cwd" },
