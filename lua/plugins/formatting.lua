@@ -36,6 +36,10 @@ return {
         terraform = { "terraform_fmt" },
         -- scala/sbt: metals invokes scalafmt natively (per .scalafmt.conf).
         -- See LSP_FORMAT_WHITELIST in lua/plugins/lsp.lua.
+        -- rust: rustfmt ships with the rustup toolchain (system), not
+        -- mason. conform invokes it directly. Matches terraform_fmt
+        -- pattern (system binary, conform-owned).
+        rust = { "rustfmt" },
       },
       format_on_save = function(bufnr)
         if vim.b[bufnr].big_file then return end

@@ -7,8 +7,8 @@ for SSH, no surprises.
 
 ## Status
 
-Phase 4 in progress -- helm ftplugin + nvim-metals (Scala) +
-mason-tool-installer shipped. rustaceanvim (Rust) pending.
+Phase 4 complete -- helm ftplugin, nvim-metals (Scala), rustaceanvim
+(Rust), and mason-tool-installer / mason-lock infra shipped.
 
 Shipped:
 
@@ -35,9 +35,13 @@ Shipped:
   with `Chart.yaml` at chart root resolve to `helm`; values.yaml
   stays `yaml`.
 - Scala via nvim-metals (standalone, ft-gated on scala/sbt/java).
-  scalafmt via conform.
-- mason-tool-installer auto-installs every non-LSP mason package
-  (formatters, linters, metals) on first launch.
+  scalafmt invoked by metals natively when .scalafmt.conf present.
+- Rust via rustaceanvim (standalone, ft-gated on rust). rust-analyzer
+  via mason; rustfmt invoked by conform (rustup toolchain).
+- mason-tool-installer + mason-lock auto-install / version-lock every
+  non-LSP mason package on first launch.
+- :BootstrapTools installs everything (mason tools + LSP servers +
+  metals jars) in one shot. :UpdateAll bulk-refreshes ex-quarantine.
 
 ## Install
 
@@ -60,6 +64,7 @@ First launch bootstraps lazy.nvim and installs all plugins.
 | JDK 11+          | nvim-metals (Scala LSP runtime)    |
 | `coursier`       | nvim-metals' :MetalsInstall uses it to fetch metals jars |
 | `yamllint`       | nvim-lint (Python tool, needs Python >= 3.10) |
+| `rustup` (incl. `rustfmt` component) | rustaceanvim formatter (conform invokes rustfmt) |
 | `terraform` / `tofu` | terraform_fmt (conform), optional |
 
 macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint`
@@ -85,12 +90,14 @@ Boundary between mason-owned and system-owned tools:
 
 - **Mason owns** self-contained native binaries with no runtime
   dependency on a system interpreter: stylua, gofumpt, goimports,
-  shfmt, prettier, shellcheck, hadolint, golangci-lint, tflint, plus
-  all LSP servers in `SERVERS` (lua/plugins/lsp.lua).
+  shfmt, prettier, shellcheck, hadolint, golangci-lint, tflint,
+  rust-analyzer, plus all LSP servers in `SERVERS`
+  (lua/plugins/lsp.lua).
 - **System owns** tools that depend on a runtime mason cannot
   reliably manage across versions: yamllint (Python >= 3.10),
-  coursier + metals (JVM), tree-sitter / fzf / ripgrep / fd /
-  terraform (curated brew formulae).
+  coursier + metals (JVM), rustfmt (rustup component, ships with
+  toolchain), tree-sitter / fzf / ripgrep / fd / terraform (curated
+  brew formulae).
 
 Rule of thumb: if mason's installer fails because of an interpreter /
 SDK / runtime mismatch, that tool moves to the system side.

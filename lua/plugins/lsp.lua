@@ -105,6 +105,10 @@ local MASON_TOOLS = {
   --   brew install coursier
   -- nvim-metals' :MetalsInstall (or first attach) uses coursier to
   -- fetch metals jars into its own cache (~/.cache/coursier/...).
+
+  -- Rust: rust-analyzer is mason-installable. rustfmt is NOT in mason
+  -- (verified) and ships with rustup; conform invokes it directly.
+  "rust-analyzer",
 }
 
 -- LSP clients allowed to keep their own formatting capability. conform owns
