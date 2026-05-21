@@ -58,10 +58,11 @@ First launch bootstraps lazy.nvim and installs all plugins.
 | `ripgrep`        | fzf-lua live grep                  |
 | `fd`             | fzf-lua file scan, projects        |
 | JDK 11+          | nvim-metals (Scala LSP runtime)    |
-| `coursier`       | mason's metals package uses it to download metals jars |
+| `coursier`       | nvim-metals' :MetalsInstall uses it to fetch metals jars |
+| `yamllint`       | nvim-lint (Python tool, needs Python >= 3.10) |
 | `terraform` / `tofu` | terraform_fmt (conform), optional |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier`
+macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint`
 
 Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
@@ -70,13 +71,25 @@ Terraform CLI is HashiCorp BSL since 2023. Choose one:
 
 Either provides the `*fmt` subcommand conform uses.
 
-Mason packages (formatters, linters, metals) auto-install on first
-nvim launch via mason-tool-installer. LSP servers auto-install via
-mason-lspconfig. No manual `:MasonInstall` step needed.
+Mason packages (formatters, native-binary linters) auto-install on
+first nvim launch via mason-tool-installer. LSP servers auto-install
+via mason-lspconfig. No manual `:MasonInstall` step needed.
 
-Coursier is NOT a mason package (registry does not ship it), so it
-must come from the system pkg manager (see table above). Once present
-on PATH, mason's `metals` package uses it to bootstrap the Scala LSP.
+### Tool installation policy
+
+Boundary between mason-owned and system-owned tools:
+
+- **Mason owns** self-contained native binaries with no runtime
+  dependency on a system interpreter: stylua, gofumpt, goimports,
+  shfmt, prettier, shellcheck, hadolint, golangci-lint, tflint, plus
+  all LSP servers in `SERVERS` (lua/plugins/lsp.lua).
+- **System owns** tools that depend on a runtime mason cannot
+  reliably manage across versions: yamllint (Python >= 3.10),
+  coursier + metals (JVM), tree-sitter / fzf / ripgrep / fd /
+  terraform (curated brew formulae).
+
+Rule of thumb: if mason's installer fails because of an interpreter /
+SDK / runtime mismatch, that tool moves to the system side.
 
 ## Bootstrap / update
 
