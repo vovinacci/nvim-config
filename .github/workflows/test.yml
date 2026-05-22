@@ -50,6 +50,7 @@ jobs:
             ripgrep \
             fd \
             fzf \
+            go \
             yamllint \
             shellcheck \
             hadolint \

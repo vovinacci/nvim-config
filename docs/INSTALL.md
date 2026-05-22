@@ -58,6 +58,7 @@ split the same way (`~/.local/share/nvim-vovinacci`,
 | `fzf`                | fzf-lua                                            |
 | `ripgrep`            | fzf-lua live grep                                  |
 | `fd`                 | fzf-lua file scan, projects                        |
+| `go`                 | mason builds gopls / gofumpt / goimports / delve via `go install` |
 | JDK 11+              | nvim-metals (Scala LSP runtime)                    |
 | `coursier`           | nvim-metals' :MetalsInstall                        |
 | `yamllint`           | nvim-lint (Python tool, needs Python >= 3.10)      |
@@ -65,7 +66,7 @@ split the same way (`~/.local/share/nvim-vovinacci`,
 | `lazygit`            | git tool window (`<leader>gg`)                     |
 | `terraform` / `tofu` | terraform_fmt (conform), optional                  |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd openjdk@21 coursier yamllint rustup lazygit`
+macOS: `brew install tree-sitter-cli fzf ripgrep fd go openjdk@21 coursier yamllint rustup lazygit`
 
 System packages are tracked in
 [vovinacci/dotfiles](https://github.com/vovinacci/dotfiles). The
