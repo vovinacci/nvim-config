@@ -19,7 +19,7 @@ jobs:
       # 200 ms on macOS runners, 150 ms on Linux runners.
       STARTUP_BUDGET: ${{ matrix.os == 'macos-latest' && '200' || '150' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Link checkout into ~/.config/nvim
         # nvim reads config from $XDG_CONFIG_HOME/nvim. The repo is the
