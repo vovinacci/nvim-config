@@ -4,11 +4,14 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+  -- Clone the default branch (main). lazy.nvim dropped its `stable`
+  -- branch; pinning to a missing branch makes `git clone` fail. The
+  -- exact revision is enforced afterwards by lazy-lock.json via
+  -- `:Lazy restore`, so cloning the moving branch tip is harmless.
   local out = vim.fn.system({
     "git",
     "clone",
     "--filter=blob:none",
-    "--branch=stable",
     lazyrepo,
     lazypath,
   })
