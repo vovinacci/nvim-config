@@ -74,6 +74,18 @@ Interpreter-dependent tools (Python, JVM, Node packages mason does
 not bundle) → system, document in
 [docs/INSTALL.md](docs/INSTALL.md) sysdeps table.
 
+After adding a package to `MASON_TOOLS`, install it and refresh the
+lockfile -- `mason-lock.json` is the single source of truth that
+`make bootstrap` / `:MasonLockRestore` install from, so a package
+absent from it will not be installed on a fresh clone:
+
+```vim
+:MasonToolsInstall   " installs the new package
+:MasonLock           " rewrites mason-lock.json from installed set
+```
+
+Commit the `mason-lock.json` diff alongside the `lsp.lua` change.
+
 ## Adding an LSP server
 
 - mason-installable LSP: add to `SERVERS` in `lua/plugins/lsp.lua`

@@ -126,25 +126,20 @@ end
 vim.api.nvim_create_user_command("BootstrapTools", function()
   ensure_mason_loaded()
 
-  -- Reproducible install. mason-lock.json pins every mason package
+  -- Reproducible install. mason-lock.json is the complete source of
+  -- truth -- it pins every mason package the config needs
   -- (MASON_TOOLS + the LSP servers in SERVERS + DAP adapters).
-  -- :MasonLockRestore installs each at its locked version
-  -- synchronously and suppresses mason-lock.nvim's auto-write while
-  -- it runs, so a clone bootstrapped this way matches the committed
-  -- lockfile exactly -- no drift, check-lockfile stays honest.
+  -- :MasonLockRestore installs each at its locked version,
+  -- synchronously, with mason-lock.nvim's auto-write listener
+  -- suppressed for the duration. A clone bootstrapped this way
+  -- matches the committed lockfile exactly -- zero drift.
+  --
+  -- Deliberately NOT calling :MasonToolsInstall here: it installs
+  -- latest and triggers the auto-write listener, which rewrites
+  -- mason-lock.json to live (possibly mid-install) state. Adding a
+  -- new mason package is a dev-time step -- see CONTRIBUTING.md
+  -- "Adding a mason tool" -- not something every bootstrap repeats.
   pcall(vim.cmd, "MasonLockRestore")
-
-  -- Catch MASON_TOOLS entries not yet in the lockfile (a package
-  -- added to lua/plugins/lsp.lua since mason-lock.json was last
-  -- written). These install at latest and SHOULD produce a
-  -- mason-lock.json diff for the author to commit. On a complete
-  -- lockfile this is a no-op.
-  if is_headless() then
-    vim.cmd("MasonToolsInstallSync")
-    wait_for_mason_installs()
-  else
-    vim.cmd("MasonToolsInstall")
-  end
 
   local metals_msg
   if has_coursier() then
