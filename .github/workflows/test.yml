@@ -21,6 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Link checkout into ~/.config/nvim
+        # nvim reads config from $XDG_CONFIG_HOME/nvim. The repo is the
+        # config -- symlink it so every nvim invocation below actually
+        # loads init.lua (without this, nvim runs configless and every
+        # :Lazy / :BootstrapTools command is undefined).
+        run: |
+          mkdir -p ~/.config
+          ln -s "$GITHUB_WORKSPACE" ~/.config/nvim
+
       - name: Install Neovim (stable)
         uses: rhysd/action-setup-vim@v1
         with:
@@ -57,17 +66,6 @@ jobs:
           key: ${{ runner.os }}-nvim-${{ hashFiles('lazy-lock.json', 'mason-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-nvim-
-
-      - name: Bootstrap diagnostics (temporary)
-        run: |
-          set -x
-          nvim --version | head -1
-          nvim --headless -c 'lua io.stdout:write("STDPATH_DATA="..vim.fn.stdpath("data").."\n")' +qa 2>&1
-          ls -la ~/.local/share/nvim 2>&1 || echo "MISSING ~/.local/share/nvim"
-          echo "=== Lazy! sync ==="
-          nvim --headless "+Lazy! sync" +qa 2>&1 || echo "lazy sync exit=$?"
-          echo "=== lazy dir after sync ==="
-          ls ~/.local/share/nvim/lazy 2>&1 || echo "MISSING lazy dir"
 
       - name: Bootstrap (mason packages + LSP servers + metals jars)
         run: make bootstrap
