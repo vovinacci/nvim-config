@@ -67,7 +67,7 @@ health: ## :checkhealth -- fail on ERROR, report WARNING
 	echo "ok   health"
 
 bootstrap: ## Install plugins + mason tools + LSP servers + metals jars
-	@$(NVIM) "+Lazy! restore" +qa
+	@$(NVIM) "+Lazy! install" "+Lazy! restore" +qa
 	@$(NVIM) -c "BootstrapTools" -c "qa"
 
 update: ## Bulk-update plugins (ex-quarantine) + mason tools
