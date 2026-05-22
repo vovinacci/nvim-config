@@ -124,13 +124,21 @@ local function install_metals_jars()
 end
 
 vim.api.nvim_create_user_command("BootstrapTools", function()
-  -- Loading mason-lspconfig triggers its ensure_installed (lspconfig
-  -- names from SERVERS in lua/plugins/lsp.lua, translated to mason pkg
-  -- names internally). Loading mason-tool-installer triggers MASON_TOOLS
-  -- install. In headless mode (make bootstrap) we must call the Sync
-  -- variant AND wait for the mason-lspconfig pool so nvim does not exit
-  -- mid-download.
   ensure_mason_loaded()
+
+  -- Reproducible install. mason-lock.json pins every mason package
+  -- (MASON_TOOLS + the LSP servers in SERVERS + DAP adapters).
+  -- :MasonLockRestore installs each at its locked version
+  -- synchronously and suppresses mason-lock.nvim's auto-write while
+  -- it runs, so a clone bootstrapped this way matches the committed
+  -- lockfile exactly -- no drift, check-lockfile stays honest.
+  pcall(vim.cmd, "MasonLockRestore")
+
+  -- Catch MASON_TOOLS entries not yet in the lockfile (a package
+  -- added to lua/plugins/lsp.lua since mason-lock.json was last
+  -- written). These install at latest and SHOULD produce a
+  -- mason-lock.json diff for the author to commit. On a complete
+  -- lockfile this is a no-op.
   if is_headless() then
     vim.cmd("MasonToolsInstallSync")
     wait_for_mason_installs()
@@ -146,11 +154,8 @@ vim.api.nvim_create_user_command("BootstrapTools", function()
     metals_msg = " (metals jars skipped: brew install coursier first)"
   end
 
-  vim.notify(
-    "BootstrapTools: mason tools + LSP servers" .. metals_msg .. ". Watch :Mason for progress.",
-    vim.log.levels.INFO
-  )
-end, { desc = "Install mason tools + LSP servers + metals jars" })
+  vim.notify("BootstrapTools: mason packages restored from lockfile" .. metals_msg .. ".", vim.log.levels.INFO)
+end, { desc = "Install mason tools + LSP servers + metals jars (locked versions)" })
 
 vim.api.nvim_create_user_command("UpdateAll", function()
   ensure_mason_loaded()
