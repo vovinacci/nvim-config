@@ -58,6 +58,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nvim-
 
+      - name: Bootstrap diagnostics (temporary)
+        run: |
+          set -x
+          nvim --version | head -1
+          nvim --headless -c 'lua io.stdout:write("STDPATH_DATA="..vim.fn.stdpath("data").."\n")' +qa 2>&1
+          ls -la ~/.local/share/nvim 2>&1 || echo "MISSING ~/.local/share/nvim"
+          echo "=== Lazy! sync ==="
+          nvim --headless "+Lazy! sync" +qa 2>&1 || echo "lazy sync exit=$?"
+          echo "=== lazy dir after sync ==="
+          ls ~/.local/share/nvim/lazy 2>&1 || echo "MISSING lazy dir"
+
       - name: Bootstrap (mason packages + LSP servers + metals jars)
         run: make bootstrap
 
