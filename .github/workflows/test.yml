@@ -8,12 +8,16 @@ on:
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
     timeout-minutes: 20
     env:
-      # CI runner is slower than dev local; budget bumped per
-      # AGENTS.md "Done checklist".
-      STARTUP_BUDGET: "200"
+      # Per-platform CI budget per AGENTS.md "Done checklist":
+      # 200 ms on macOS runners, 150 ms on Linux runners.
+      STARTUP_BUDGET: ${{ matrix.os == 'macos-latest' && '200' || '150' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,9 +27,14 @@ jobs:
           neovim: true
           version: stable
 
+      - name: Install Homebrew (Linux only)
+        if: runner.os == 'Linux'
+        uses: Homebrew/actions/setup-homebrew@master
+
       - name: Install system dependencies
-        # Mirrors docs/INSTALL.md sysdeps + the binaries lint-test
-        # spawns directly (shellcheck, hadolint, yamllint).
+        # Mirrors docs/INSTALL.md sysdeps plus the binaries lint-test
+        # spawns directly (shellcheck, hadolint, yamllint). Same brew
+        # invocation on both runners via Linuxbrew.
         run: |
           brew install \
             tree-sitter-cli \
@@ -42,8 +51,6 @@ jobs:
       - name: Cache nvim plugin + mason state
         uses: actions/cache@v4
         with:
-          # ~/.local/share/nvim covers both lazy.nvim's plugin
-          # checkouts and mason's installed binaries.
           path: |
             ~/.local/share/nvim
             ~/.cache/coursier
