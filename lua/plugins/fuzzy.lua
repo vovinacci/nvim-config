@@ -42,7 +42,9 @@ local function project_picker()
         root,
       })
       for _, gitdir in ipairs(out) do
-        local proj = vim.fs.dirname(gitdir)
+        -- fd prints directories with a trailing slash; strip it so dirname
+        -- yields the project root rather than the .git directory itself.
+        local proj = vim.fs.dirname((gitdir:gsub("/+$", "")))
         if not seen[proj] then
           seen[proj] = true
           table.insert(projects, proj)
