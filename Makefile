@@ -97,10 +97,12 @@ update-one: ## Update one plugin (quarantine path): make update-one P=<name>
 	@# on failure as well; a failed update leaves the HEAD file.
 	@status=0; $(NVIM) -c "LazyUpdateOne $(P)" -c "qa" || status=$$?; \
 	new=$$(grep -F '  "$(P)": ' lazy-lock.json || true); \
-	git show HEAD:lazy-lock.json >lazy-lock.json; \
-	if [ $$status -ne 0 ] || [ -z "$$new" ]; then echo "FAIL update-one: lazy update of $(P) failed"; exit 1; fi; \
-	NEW="$$new" awk -v p='  "$(P)": ' 'index($$0, p) == 1 { print ENVIRON["NEW"]; next } { print }' lazy-lock.json >lazy-lock.json.tmp && \
-	mv lazy-lock.json.tmp lazy-lock.json
+	[ $$status -eq 0 ] && [ -n "$$new" ] || { new=; status=1; }; \
+	git show HEAD:lazy-lock.json | NEW="$$new" awk -v p='  "$(P)": ' ' \
+		index($$0, p) == 1 && ENVIRON["NEW"] != "" { n = ENVIRON["NEW"]; sub(/,$$/, "", n); \
+			print n (/,$$/ ? "," : ""); next } { print }' >lazy-lock.json.tmp && \
+	mv lazy-lock.json.tmp lazy-lock.json; \
+	if [ $$status -ne 0 ]; then echo "FAIL update-one: lazy update of $(P) failed"; exit 1; fi
 	@$(MAKE) --no-print-directory $(CHECKS)
 	@git --no-pager diff --stat lazy-lock.json
 

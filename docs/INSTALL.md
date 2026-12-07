@@ -72,8 +72,9 @@ On the NixOS hosts
 [vovinacci/nixos-config](https://github.com/vovinacci/nixos-config)
 installs them. The table above is the requirements view.
 
-Terraform CLI is HashiCorp BSL since 2023. Choose `terraform` (BSL)
-or `opentofu` (MPL-2.0 fork). Either provides the `fmt` subcommand conform invokes.
+Terraform CLI is HashiCorp BSL since 2023. Formatting needs the
+`terraform` binary: conform's `terraform_fmt` runs `terraform fmt` and has
+no `tofu` fallback, so an `opentofu`-only setup does not format.
 
 Mason vs system installation policy: see
 [DESIGN.md "Tool installation policy"](DESIGN.md#tool-installation-policy).

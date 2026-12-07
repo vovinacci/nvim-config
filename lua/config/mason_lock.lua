@@ -82,10 +82,13 @@ local function when_idle(pkg, fn)
 end
 
 ---Installs `targets` (name -> version, or false for latest) and calls
----on_done(failures, failed) once every install has finished.
+---on_done(failures, failed) once every install has finished. `still_needed`,
+---when given, is asked again after an install already running for the package
+---has finished, so a user's own :MasonInstall is not replaced by the pin.
 ---@param targets table<string, string|false>
 ---@param on_done fun(failures: string[], failed: table<string, true>)
-local function install(targets, on_done)
+---@param still_needed? fun(pkg: table, version: string|false): boolean
+local function install(targets, on_done, still_needed)
   local reg = registry()
   local pending, failures, failed = 0, {}, {}
   local function settle()
@@ -99,6 +102,10 @@ local function install(targets, on_done)
     else
       pending = pending + 1
       when_idle(pkg, function()
+        if still_needed and not still_needed(pkg, version) then
+          pending = pending - 1
+          return settle()
+        end
         pkg:install(
           { version = version or nil },
           vim.schedule_wrap(function(success, err)
@@ -154,7 +161,7 @@ function M.restore(opts)
     install(targets, function(failures)
       ok = report("mason-lock restore", failures)
       done()
-    end)
+    end, function(pkg, version) return needs_install(pkg, version, opts.strict == true) end)
   end)
   return ok and finished
 end
