@@ -32,8 +32,9 @@ ln -s "$WORKSPACE/nvim-config" "$TARGET"
 nvim
 ```
 
-After first launch, run `:BootstrapTools` (or `make bootstrap`) once
-to install every mason package, LSP server, and metals jars.
+First launch installs missing mason packages at their locked versions
+in the background. `make bootstrap` does the same synchronously, also
+forces every package and plugin to its pin, and fetches metals jars.
 
 ### Coexisting with another nvim config (NVIM_APPNAME)
 
@@ -81,25 +82,15 @@ Mason vs system installation policy: see
 
 ## Bootstrap and update
 
-Two user commands cover the install lifecycle; see
-[DESIGN.md "Bootstrap / update workflow"](DESIGN.md#bootstrap--update-workflow)
-for design rationale.
+See [DESIGN.md "Bootstrap / update workflow"](DESIGN.md#bootstrap--update-workflow)
+for the design; lockfiles change only through an update.
 
-| When                                              | Command                  |
-|---------------------------------------------------|--------------------------|
-| First clone / after editing MASON_TOOLS or SERVERS | `:BootstrapTools` or `make bootstrap` |
-| Routine refresh                                   | `:UpdateAll` or `make update` |
-| Bump a quarantined plugin                         | `:Lazy update <name>`    |
-| Bump system binaries                              | `brew upgrade <name>`    |
-
-Quarantined plugins: `nvim-metals`, `rustaceanvim`, `blink.cmp`,
-`mason.nvim`, `mason-lspconfig.nvim`. `:UpdateAll` skips them; bump
-one per commit so regressions bisect.
-
-Lockfiles (commit alongside source):
-
-- `lazy-lock.json` — plugin pins (lazy.nvim writes)
-- `mason-lock.json` — mason package pins (mason-lock.nvim writes)
+| When | Command |
+|---|---|
+| Fresh clone, or a lockfile changed upstream | `make bootstrap` |
+| Routine refresh | `make update`, then commit the lockfile diff |
+| Bump a quarantined plugin | `make update-one P=<name>`, one per commit |
+| Bump system binaries | the system package manager |
 
 ## Per-machine config
 

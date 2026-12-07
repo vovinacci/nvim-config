@@ -9,10 +9,9 @@ PR workflow.
 
 ## Before opening a PR
 
-1. **Read [AGENTS.md](AGENTS.md)** — repo conventions and the
-   quarantine list.
+1. **Read [AGENTS.md](AGENTS.md)** — repo conventions.
 2. **`make test` green** — smoke + ft + lsp + lint-test +
-   format-test + check-lockfile + lint, all ok.
+   format-test + check-lock + check-lockfile + lint, all ok.
 3. **`make startup-time`** within budget (80 ms local).
 4. **`make health`** surfaces no new ERROR.
 
@@ -28,9 +27,8 @@ a backstop, not a substitute.
   where useful (`feat(scala):`, `fix(commands):`, ...).
 - Subject ≤ 70 chars. Body explains *why*, not *what*; reference
   related sections in `docs/DESIGN.md` by name, not number.
-- One quarantined plugin per commit (`nvim-metals`, `rustaceanvim`,
-  `blink.cmp`, `mason.nvim`, `mason-lspconfig.nvim`) so regressions
-  bisect cleanly.
+- One quarantined plugin per commit (`QUARANTINE` in
+  `lua/config/commands.lua`) so regressions bisect cleanly.
 - Never bump `lazy-lock.json` or `mason-lock.json` as a side effect
   of installing a new plugin / package — restore the lockfile and
   add only the new entry by hand if lazy.nvim or mason re-resolves
@@ -54,8 +52,8 @@ a backstop, not a substitute.
 - Lazy-load triggers, in order of preference: `ft` > `cmd` > `keys`
   > `event = "BufReadPre"` / `"BufNewFile"` > `event = "VeryLazy"`
   > `lazy = false` (last resort).
-- If the plugin lands in the quarantine list, append it to AGENTS.md
-  and `lua/config/commands.lua` `QUARANTINE`.
+- If the plugin belongs in the quarantine list, add it to `QUARANTINE`
+  in `lua/config/commands.lua`.
 
 ## Adding a mason tool
 
@@ -69,28 +67,23 @@ nvim --headless -c 'lua local r=require("mason-registry"); \
   r.refresh(function() print(r.has_package("<name>")) vim.cmd("qa!") end)'
 ```
 
-Native-binary tools → `MASON_TOOLS` in `lua/plugins/lsp.lua`.
+Native-binary tools → `MASON_TOOLS` in `lua/config/packages.lua`.
 Interpreter-dependent tools (Python, JVM, Node packages mason does
 not bundle) → system, document in
 [docs/INSTALL.md](docs/INSTALL.md) sysdeps table.
 
-After adding a package to `MASON_TOOLS`, install it and refresh the
-lockfile -- `mason-lock.json` is the single source of truth that
-`make bootstrap` / `:MasonLockRestore` install from, so a package
-absent from it will not be installed on a fresh clone:
-
-```vim
-:MasonToolsInstall   " installs the new package
-:MasonLock           " rewrites mason-lock.json from installed set
-```
-
-Commit the `mason-lock.json` diff alongside the `lsp.lua` change.
+After adding a package to `MASON_TOOLS`, `make check-lock` fails until
+the lockfile has it. Pin it with `:MasonInstall <name>`, then add the
+single line `"<name>": "<version>"` to `mason-lock.json` by hand
+(`:MasonLockUpdate` would also bump every other package). Commit the
+`mason-lock.json` diff alongside the `packages.lua` change.
 
 ## Adding an LSP server
 
-- mason-installable LSP: add to `SERVERS` in `lua/plugins/lsp.lua`
-  with full lspconfig setup table. `ensure_installed` picks it up
-  automatically via mason-lspconfig name translation.
+- mason-installable LSP: add to `SERVERS` in `lua/config/packages.lua`
+  with full lspconfig setup table, then pin its mason package as for a
+  mason tool; `make check-lock` names the package via mason-lspconfig's
+  name translation.
 - Standalone plugin (metals / rustaceanvim pattern): own file in
   `lua/plugins/`, attach via `FileType` autocmd, NOT in `SERVERS`.
   The global `LspAttach` autocmd in `lsp.lua` applies the shared
@@ -110,9 +103,9 @@ Commit the `mason-lock.json` diff alongside the `lsp.lua` change.
 
 ## Updating a plugin
 
-- Bulk: `:UpdateAll` (skips quarantine) or `make update`.
-- Single: `:Lazy update <name>` — required for quarantined plugins,
-  one per commit.
+- Bulk: `make update` (skips quarantine).
+- Single: `make update-one P=<name>` — required for quarantined
+  plugins, one per commit.
 - Always commit the resulting `lazy-lock.json` / `mason-lock.json`
   diff alongside any code change that depends on it.
 
