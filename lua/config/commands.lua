@@ -1,15 +1,14 @@
--- User commands for bootstrap / update workflows.
---
--- Strategy (see README "How to update"):
---   :BootstrapTools  -- install everything (mason tools + LSP servers).
---                       Run after fresh clone or after editing MASON_TOOLS /
---                       SERVERS in lua/plugins/lsp.lua.
---   :UpdateAll       -- routine refresh: bulk :Lazy update (minus
---                       quarantine) + :MasonToolsUpdate.
---   :Lazy update <p> -- quarantined plugins bumped one-per-commit so
+-- User commands for bootstrap / update workflows. The whole lifecycle is in
+-- docs/DESIGN.md "Bootstrap / update workflow":
+--   :BootstrapTools  -- install everything at locked versions. Never writes
+--                       a lockfile.
+--   :UpdateAll       -- bulk :Lazy update (minus QUARANTINE) + every declared
+--                       mason package to latest; rewrites both lockfiles.
+--   :Lazy update <p> -- quarantined plugins, bumped one per commit so
 --                       regressions bisect cleanly.
 
--- AGENTS.md quarantine list: do not bulk-bump.
+-- Single source of the quarantine list; the docs link here instead of
+-- repeating it.
 local QUARANTINE = {
   "nvim-metals",
   "rustaceanvim",
@@ -18,40 +17,11 @@ local QUARANTINE = {
   "mason-lspconfig.nvim",
 }
 
--- Mason ecosystem plugins are lazy-loaded on BufReadPre/BufNewFile, so the
--- :Mason*/MasonTools* commands are not registered until the user opens a
--- file. Force-load them before invoking so :BootstrapTools / :UpdateAll
--- work from a cold start with no buffers.
-local MASON_PLUGINS = {
-  "mason.nvim",
-  "mason-lspconfig.nvim",
-  "mason-tool-installer.nvim",
-  "mason-lock.nvim",
-}
-
-local function ensure_mason_loaded()
-  local ok, lazy = pcall(require, "lazy")
-  if ok then lazy.load({ plugins = MASON_PLUGINS }) end
-end
+local mason_lock = require("config.mason_lock")
 
 local function has_coursier() return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1 end
 
 local function is_headless() return #vim.api.nvim_list_uis() == 0 end
-
--- Block until no mason package is mid-install. Covers both
--- mason-tool-installer (MASON_TOOLS) and mason-lspconfig (SERVERS auto-
--- install on load) so `make bootstrap` does not let nvim exit while
--- background downloads are still running.
-local function wait_for_mason_installs(timeout_ms)
-  local ok, registry = pcall(require, "mason-registry")
-  if not ok then return end
-  vim.wait(timeout_ms or 300000, function()
-    for _, pkg in pairs(registry.get_all_packages()) do
-      if pkg:is_installing() then return false end
-    end
-    return true
-  end, 500)
-end
 
 local function load_nvim_metals()
   local ok_lazy, lazy = pcall(require, "lazy")
@@ -123,41 +93,32 @@ local function install_metals_jars()
   pcall(vim.cmd, "MetalsInstall")
 end
 
-vim.api.nvim_create_user_command("BootstrapTools", function()
-  ensure_mason_loaded()
+-- Headless runs exit non-zero on failure so make and CI see it.
+local function fail_headless(ok)
+  if not ok and is_headless() then vim.cmd("cquit 1") end
+end
 
-  -- Reproducible install. mason-lock.json is the complete source of
-  -- truth -- it pins every mason package the config needs
-  -- (MASON_TOOLS + the LSP servers in SERVERS + DAP adapters).
-  -- :MasonLockRestore installs each at its locked version,
-  -- synchronously, with mason-lock.nvim's auto-write listener
-  -- suppressed for the duration. A clone bootstrapped this way
-  -- matches the committed lockfile exactly -- zero drift.
-  --
-  -- Deliberately NOT calling :MasonToolsInstall here: it installs
-  -- latest and triggers the auto-write listener, which rewrites
-  -- mason-lock.json to live (possibly mid-install) state. Adding a
-  -- new mason package is a dev-time step -- see CONTRIBUTING.md
-  -- "Adding a mason tool" -- not something every bootstrap repeats.
-  pcall(vim.cmd, "MasonLockRestore")
+vim.api.nvim_create_user_command("BootstrapTools", function()
+  -- Strict restore: every package ends at exactly its locked version.
+  local ok = mason_lock.restore({ wait = is_headless(), strict = true })
 
   local metals_msg
   if has_coursier() then
     install_metals_jars()
     metals_msg = " + metals jars"
   else
-    metals_msg = " (metals jars skipped: brew install coursier first)"
+    metals_msg = " (metals jars skipped: coursier not on PATH)"
   end
 
   vim.notify("BootstrapTools: mason packages restored from lockfile" .. metals_msg .. ".", vim.log.levels.INFO)
-end, { desc = "Install mason tools + LSP servers + metals jars (locked versions)" })
+  fail_headless(ok)
+end, { desc = "Install mason packages + metals jars at locked versions" })
 
 vim.api.nvim_create_user_command("UpdateAll", function()
-  ensure_mason_loaded()
   local ok_lazy, lazy = pcall(require, "lazy")
   if not ok_lazy then
     vim.notify("UpdateAll: lazy.nvim not loaded", vim.log.levels.ERROR)
-    return
+    return fail_headless(false)
   end
   local quarantined = {}
   for _, name in ipairs(QUARANTINE) do
@@ -167,20 +128,32 @@ vim.api.nvim_create_user_command("UpdateAll", function()
   for _, p in pairs(lazy.plugins()) do
     if not quarantined[p.name] then table.insert(plugins, p.name) end
   end
-  if is_headless() then
-    vim.cmd("MasonToolsUpdateSync")
-    lazy.update({ plugins = plugins, show = false, wait = true })
-    wait_for_mason_installs()
-  else
-    vim.cmd("MasonToolsUpdate")
-    lazy.update({ plugins = plugins, show = true, wait = false })
-  end
   vim.notify(
-    "UpdateAll: bulk-updating "
-      .. #plugins
-      .. " plugins + mason tools. "
-      .. "Quarantined (bump per-commit): "
-      .. table.concat(QUARANTINE, ", "),
+    "UpdateAll: updating " .. #plugins .. " plugins + mason packages. Quarantined: " .. table.concat(QUARANTINE, ", "),
     vim.log.levels.INFO
   )
-end, { desc = "Update plugins (ex-quarantine) + mason tools" })
+  lazy.update({ plugins = plugins, show = not is_headless(), wait = is_headless() })
+  fail_headless(mason_lock.update({ wait = is_headless() }))
+end, { desc = "Update plugins (ex-quarantine) + mason packages; rewrites both lockfiles" })
+
+vim.api.nvim_create_user_command(
+  "MasonLockRestore",
+  function() fail_headless(mason_lock.restore({ wait = is_headless(), strict = true })) end,
+  { desc = "Install every mason package at its locked version" }
+)
+
+vim.api.nvim_create_user_command(
+  "MasonLockUpdate",
+  function() fail_headless(mason_lock.update({ wait = is_headless() })) end,
+  { desc = "Update every declared mason package to latest; rewrites mason-lock.json" }
+)
+
+vim.api.nvim_create_user_command("MasonLockCheck", function()
+  local problems = mason_lock.check()
+  if #problems == 0 then
+    if not is_headless() then vim.notify("mason-lock.json matches the declared packages", vim.log.levels.INFO) end
+  else
+    vim.notify("mason-lock.json:\n  " .. table.concat(problems, "\n  "), vim.log.levels.ERROR)
+  end
+  fail_headless(#problems == 0)
+end, { desc = "Check mason-lock.json against the declared packages" })
