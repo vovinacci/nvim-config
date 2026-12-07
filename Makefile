@@ -9,7 +9,7 @@ STARTUP_LOG := /tmp/nvim-startup.log
 # STARTUP_BUDGET=N make startup-time.
 STARTUP_BUDGET ?= 80
 # stylua: prefer system install; fall back to mason's copy so users do
-# not need a separate brew install just to run `make lint`.
+# not need a separate system install just to run `make lint`.
 MASON_BIN := $(HOME)/.local/share/nvim/mason/bin
 STYLUA    := $(shell command -v stylua 2>/dev/null || echo $(MASON_BIN)/stylua)
 
@@ -17,7 +17,10 @@ help: ## Show available targets
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN{FS=":.*?## "} {printf "  %-18s %s\n", $$1, $$2}'
 
-test: smoke-test ft-test lsp-test lint-test format-test check-lockfile lint ## Full test suite
+# Everything except check-lockfile, which an update is expected to fail.
+CHECKS := smoke-test ft-test lsp-test lint-test format-test check-lock lint
+
+test: $(CHECKS) check-lockfile ## Full test suite
 
 smoke-test: ## Headless launch exits 0 with zero stderr
 	@out=$$($(NVIM) -c "qa!" 2>&1); rc=$$?; \
@@ -45,6 +48,9 @@ startup-time: ## Startup time <= $(STARTUP_BUDGET)ms (override with STARTUP_BUDG
 		printf "ok   startup-time: %sms <= %sms\n", $$1, thr \
 	}'
 
+check-lock: ## mason-lock.json holds exactly the declared mason packages
+	@$(NVIM) -c "MasonLockCheck" -c "qa" && echo "ok   check-lock"
+
 check-lockfile: ## Both lockfiles match HEAD (no side-effect bumps)
 	@git diff --quiet lazy-lock.json mason-lock.json || { \
 		echo "FAIL check-lockfile: drift detected"; \
@@ -66,12 +72,39 @@ health: ## :checkhealth -- fail on ERROR, report WARNING
 	fi; \
 	echo "ok   health"
 
-bootstrap: ## Install plugins + mason tools + LSP servers + metals jars
-	@$(NVIM) "+Lazy! install" "+Lazy! restore" +qa
+# :Lazy! restore only. Missing plugins are already cloned at their locked
+# commits by lazy's startup auto-install (install.missing passes
+# lockfile=true). Anything else here would be worse than useless: every lazy
+# operation ends by snapshotting on-disk state into lazy-lock.json, so a
+# preceding :Lazy! install promotes any drifted checkout into the lockfile
+# before restore gets to read it.
+bootstrap: ## Install plugins + mason packages + metals jars at locked versions
+	@$(NVIM) "+Lazy! restore" +qa
 	@$(NVIM) -c "BootstrapTools" -c "qa"
+	@$(MAKE) --no-print-directory check-lockfile
 
-update: ## Bulk-update plugins (ex-quarantine) + mason tools
+update: ## Update plugins (ex-quarantine) + mason packages, then test; commit the lock diff
 	@$(NVIM) -c "UpdateAll" -c "qa"
+	@$(MAKE) --no-print-directory $(CHECKS)
+	@git --no-pager diff --stat lazy-lock.json mason-lock.json
+
+update-one: ## Update one plugin (quarantine path): make update-one P=<name>
+	@test -n "$(P)" || { echo "usage: make update-one P=<plugin>"; exit 1; }
+	@git diff --quiet HEAD -- lazy-lock.json || { echo "FAIL update-one: lazy-lock.json differs from HEAD; commit or revert it first"; exit 1; }
+	@grep -q -F '  "$(P)": ' lazy-lock.json || { echo "FAIL update-one: $(P) is not in lazy-lock.json"; exit 1; }
+	@# lazy rewrites every entry from what is on disk, so a plugin drifted from its
+	@# pin would be recorded too. Rebuild the file from HEAD and take only P's entry,
+	@# on failure as well; a failed update leaves the HEAD file.
+	@status=0; $(NVIM) -c "LazyUpdateOne $(P)" -c "qa" || status=$$?; \
+	new=$$(grep -F '  "$(P)": ' lazy-lock.json || true); \
+	[ $$status -eq 0 ] && [ -n "$$new" ] || { new=; status=1; }; \
+	git show HEAD:lazy-lock.json | NEW="$$new" awk -v p='  "$(P)": ' ' \
+		index($$0, p) == 1 && ENVIRON["NEW"] != "" { n = ENVIRON["NEW"]; sub(/,$$/, "", n); \
+			print n (/,$$/ ? "," : ""); next } { print }' >lazy-lock.json.tmp && \
+	mv lazy-lock.json.tmp lazy-lock.json; \
+	if [ $$status -ne 0 ]; then echo "FAIL update-one: lazy update of $(P) failed"; exit 1; fi
+	@$(MAKE) --no-print-directory $(CHECKS)
+	@git --no-pager diff --stat lazy-lock.json
 
 .PHONY: help test smoke-test ft-test lsp-test startup-time check-lockfile \
-	lint fmt health bootstrap update
+	lint fmt health bootstrap update update-one check-lock

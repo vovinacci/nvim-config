@@ -1,7 +1,7 @@
 -- nvim-lint -- async linting, complements LSP diagnostics. Triggered on
 -- BufReadPost / BufWritePost / InsertLeave. Skip big files (vim.b.big_file).
 --
--- Linters live in :MasonInstall (or brew). Missing-linter behaviour:
+-- Linters come from mason or the system. Missing-linter behaviour:
 -- nvim-lint logs once via vim.notify and skips that filetype silently.
 return {
   {

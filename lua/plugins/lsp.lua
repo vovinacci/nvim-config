@@ -1,121 +1,22 @@
 -- LSP stack: mason + mason-lspconfig (v2 API) + lspconfig + fidget + outline.
 --
--- This file owns SERVERS (mason-lspconfig-managed) and MASON_TOOLS (every
--- non-LSP mason package). Standalone-plugin servers (metals, rustaceanvim)
--- live in their own files and MUST NOT appear in SERVERS or both attach
--- paths would race for the same buffer. See docs/DESIGN.md "LSP setup".
+-- SERVERS (mason-lspconfig-managed) and MASON_TOOLS (every non-LSP mason
+-- package) live in lua/config/packages.lua. Standalone-plugin servers
+-- (metals, rustaceanvim) live in their own files and MUST NOT appear in
+-- SERVERS or both attach paths would race for the same buffer. See docs/DESIGN.md "LSP setup".
 --
 -- Big-file invariant (docs/DESIGN.md "Big-file invariants"):
 -- lua/config/autocmds.lua detaches LSP via vim.lsp.stop_client for
 -- vim.b.big_file buffers; no additional guard needed here.
-local SERVERS = {
-  lua_ls = {
-    settings = {
-      Lua = {
-        runtime = { version = "LuaJIT" },
-        diagnostics = { globals = { "vim" } },
-        workspace = {
-          library = vim.api.nvim_get_runtime_file("", true),
-          checkThirdParty = false,
-        },
-        telemetry = { enable = false },
-        format = { enable = false },
-      },
-    },
-  },
-  gopls = {
-    settings = {
-      gopls = {
-        hints = {
-          assignVariableTypes = true,
-          compositeLiteralFields = true,
-          compositeLiteralTypes = true,
-          constantValues = true,
-          functionTypeParameters = true,
-          parameterNames = true,
-          rangeVariableTypes = true,
-        },
-        analyses = { unusedparams = true, shadow = true },
-        staticcheck = true,
-      },
-    },
-  },
-  yamlls = {
-    -- Exclude "helm" filetype: helm templates contain Go template syntax
-    -- ({{ .Values.foo }}) that yamlls reports as parse errors. The helm
-    -- ft is set by lua/config/filetypes.lua and styled by ftplugin/helm.lua.
-    filetypes = { "yaml" },
-    settings = {
-      yaml = {
-        keyOrdering = false,
-        format = { enable = false },
-        -- Disable yamlls' own schemastore fetch -- schemastore.nvim populates
-        -- yaml.schemas in mason-lspconfig config() to avoid double-fetching.
-        schemaStore = { enable = false, url = "" },
-      },
-    },
-  },
-  jsonls = {
-    settings = {
-      json = {
-        -- schemas table populated lazily in mason-lspconfig config() so
-        -- schemastore is loaded only when LSP actually attaches.
-        validate = { enable = true },
-      },
-    },
-  },
-  bashls = {},
-  terraformls = {},
-  dockerls = {},
-  taplo = {},
-}
+
+local packages = require("config.packages")
+local SERVERS = packages.servers
 
 local INLAY_HINT_FILETYPES = {
   go = true,
   lua = true,
   rust = true,
   scala = true,
-}
-
--- Mason packages auto-installed by mason-tool-installer on first launch.
--- Aggregates the binaries declared by conform (formatters), nvim-lint
--- (linters), and standalone language plugins (metals). LSP servers in
--- SERVERS are NOT listed here -- mason-lspconfig handles those via
--- ensure_installed. terraform_fmt skipped: it ships with the terraform
--- CLI, not as a separate mason package.
-local MASON_TOOLS = {
-  -- formatters (conform). scalafmt intentionally excluded: not in mason
-  -- registry. metals invokes scalafmt natively when .scalafmt.conf exists
-  -- in the project, so on_attach whitelists metals from the "conform owns
-  -- formatting" rule.
-  "stylua",
-  "gofumpt",
-  "goimports",
-  "shfmt",
-  "prettier",
-  -- linters (nvim-lint). yamllint excluded: it is a Python tool that
-  -- requires Python >= 3.10 (mason fails on macOS-stock 3.9.6). See
-  -- "Tool installation policy" in README -- Python/JVM tools live on
-  -- the system side.
-  "shellcheck",
-  "hadolint",
-  "golangci-lint",
-  "tflint",
-  -- Scala / metals: neither `metals` nor `coursier` is in the mason
-  -- registry (verified 2026-05-21). Install via system pkg manager:
-  --   brew install coursier
-  -- nvim-metals' :MetalsInstall (or first attach) uses coursier to
-  -- fetch metals jars into its own cache (~/.cache/coursier/...).
-
-  -- Rust: rust-analyzer is mason-installable. rustfmt is NOT in mason
-  -- (verified) and ships with rustup; conform invokes it directly.
-  "rust-analyzer",
-  -- DAP adapters: delve drives the Go debugger via nvim-dap-go;
-  -- codelldb drives Rust (rustaceanvim picks it off mason's bin dir).
-  -- Scala debugging is provided by nvim-metals natively, no mason
-  -- package required.
-  "delve",
-  "codelldb",
 }
 
 -- LSP clients allowed to keep their own formatting capability. conform owns
@@ -179,34 +80,14 @@ return {
     opts = {
       ui = { border = "rounded", icons = { package_installed = "v", package_pending = "*", package_uninstalled = "x" } },
     },
-  },
-  {
-    -- Single source of truth for non-LSP mason packages. Runs on startup
-    -- (run_on_start=true) so a fresh clone gets every formatter/linter/
-    -- standalone-LSP without manual :MasonInstall ceremony. LSP servers in
-    -- SERVERS are auto-installed by mason-lspconfig separately.
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
-    dependencies = { "mason-org/mason.nvim" },
-    event = { "BufReadPre", "BufNewFile" },
-    opts = {
-      ensure_installed = MASON_TOOLS,
-      auto_update = false,
-      run_on_start = true,
-      start_delay = 3000,
-    },
-  },
-  {
-    -- mason-lock.json mirrors lazy-lock.json for mason packages: pins
-    -- mason-installed binary versions for reproducibility across machines.
-    -- Auto-locks on every :MasonInstall* / :MasonUpdate. Lockfile lives in
-    -- repo root (stdpath("config") resolves to repo via ~/.config/nvim
-    -- symlink). Commit mason-lock.json alongside source.
-    "zapling/mason-lock.nvim",
-    dependencies = { "mason-org/mason.nvim" },
-    event = { "BufReadPre", "BufNewFile" },
-    opts = {
-      lockfile_path = vim.fn.stdpath("config") .. "/mason-lock.json",
-    },
+    config = function(_, opts)
+      require("mason").setup(opts)
+      -- A fresh clone gets its packages without `make bootstrap`: install
+      -- whatever differs from mason-lock.json, at the locked version. Never
+      -- writes the lockfile. Headless runs (make targets, CI) restore
+      -- explicitly and must not race a background install.
+      if #vim.api.nvim_list_uis() > 0 then vim.defer_fn(function() require("config.mason_lock").restore() end, 3000) end
+    end,
   },
   {
     "mason-org/mason-lspconfig.nvim",
@@ -218,8 +99,8 @@ return {
     },
     config = function()
       require("mason-lspconfig").setup({
-        ensure_installed = vim.tbl_keys(SERVERS),
-        automatic_installation = false,
+        -- Installs come from mason-lock.json only (lua/config/mason_lock.lua).
+        ensure_installed = {},
       })
 
       local lsp_attach_group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true })

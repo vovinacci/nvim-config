@@ -20,7 +20,7 @@ README, and is about to change something non-trivial.
 3. **Reproducible across machines.** Plugin commits pinned via
    `lazy-lock.json`; mason package versions pinned via
    `mason-lock.json`. Both committed.
-4. **Cross-platform.** macOS and Linux. No assumptions about specific
+4. **Linux.** The hosts run NixOS; CI runs Ubuntu. No assumptions about specific
    paths beyond `~/.config/nvim`, `~/.local/share/nvim`,
    `~/.local/state/nvim`.
 5. **Small, owned surface.** Each plugin lives in its own file under
@@ -39,7 +39,9 @@ lua/
     keymaps.lua         # global keymaps (non-plugin)
     autocmds.lua        # global autocmds (yank-highlight, big-file,
                         # terminal auto-insert, AUX auto-quit)
-    commands.lua        # :BootstrapTools, :UpdateAll
+    commands.lua        # :BootstrapTools, :UpdateAll, :MasonLock*
+    packages.lua        # SERVERS + MASON_TOOLS (declared set)
+    mason_lock.lua      # mason-lock.json: restore, update, check
     debug.lua           # :DebugInfo for triage
     local.lua           # per-machine settings (gitignored,
                         # template in local.lua.example)
@@ -53,7 +55,7 @@ test/
 Makefile                # smoke / ft / lsp / lint / startup-time / etc.
 .stylua.toml            # codifies in-repo lua style
 lazy-lock.json          # plugin pins (lazy.nvim)
-mason-lock.json         # mason package pins (mason-lock.nvim)
+mason-lock.json         # mason package pins (lua/config/mason_lock.lua)
 ```
 
 `init.lua` order is load-bearing: `options` and `filetypes` precede
@@ -73,42 +75,47 @@ bufferline). Triggers used, in order of precedence:
 - `keys` — plugins user invokes by chord (toggleterm, fzf-lua entry
   points, mini.surround).
 - `event = "BufReadPre" / "BufNewFile"` — plugins that need to be
-  present whenever a file buffer exists (mason-lspconfig,
-  mason-tool-installer, conform, nvim-lint).
+  present whenever a file buffer exists (mason-lspconfig, conform,
+  nvim-lint).
 - `event = "VeryLazy"` — UI plugins that can be deferred past first
   paint (which-key, smart-splits).
 - `lazy = false` — only the colorscheme and lazy.nvim itself.
 
 ## Bootstrap / update workflow
 
-Two user commands cover the install lifecycle:
+One rule drives the design: **a lockfile changes only when you ask for
+an update.** Starting nvim, opening a file and `make bootstrap` never
+write `lazy-lock.json` or `mason-lock.json`, so a fresh machine
+reproduces the committed state instead of drifting from it.
 
-- `:BootstrapTools` — install everything: mason packages
-  (`MASON_TOOLS`), LSP servers (`SERVERS` via mason-lspconfig), and
-  metals jars (interactive only — see "Metals install" below).
-- `:UpdateAll` — bulk-update non-quarantined plugins via
-  `lazy.update`, plus `:MasonToolsUpdate`.
+| Command | Does | Writes lockfiles |
+|---|---|---|
+| `make bootstrap` | `:Lazy! restore`, then `:BootstrapTools`, then `check-lockfile` | no |
+| `:BootstrapTools` | every mason package at its locked version (reinstalls a package at any other version), then metals jars | no |
+| first file opened or Mason command (UI only) | installs locked mason packages that are missing; leaves a hand-installed version alone | no |
+| `make update` | `:UpdateAll`, then every check except `check-lockfile`; prints the lockfile diff to commit | yes |
+| `:UpdateAll` | bulk `:Lazy update` minus the quarantine list, every declared mason package to latest; headless, exits non-zero when a plugin or package fails | yes |
+| `make update-one P=<plugin>` | `:LazyUpdateOne <plugin>`, the path for quarantined plugins; needs `lazy-lock.json` equal to HEAD and `<plugin>` in it; writes HEAD's file with only that entry replaced, so a drifted plugin on disk never reaches the lock, and leaves HEAD's file when the update fails; then the same checks | yes |
+| `:MasonLockRestore` / `:MasonLockUpdate` / `:MasonLockCheck` | the mason half of the above, on its own | update only |
 
-`make bootstrap` and `make update` wrap these for shell use. In
-headless mode the commands flip to `MasonToolsInstallSync` /
-`MasonToolsUpdateSync` and `vim.wait` on the mason-registry until no
-package is `is_installing()`. Without that block, headless nvim exits
-mid-download and kills installations.
+`lua/config/mason_lock.lua` owns the mason half. The declared set is
+`MASON_TOOLS` plus the mason packages behind `SERVERS`, both in
+`lua/config/packages.lua`; `make check-lock` fails when
+`mason-lock.json` holds anything else. In headless runs the commands
+block until every install has finished and exit non-zero on failure.
+
+mason-lock.nvim and mason-tool-installer.nvim were dropped for this:
+the first wrote every installed package into the lockfile on every
+install event, the second installed the latest version on startup.
 
 ### Quarantine list
 
-Five plugins are excluded from `:UpdateAll` and must be bumped
-one-per-commit so regressions bisect cleanly:
-
-- `nvim-metals` — heavy plugin, breakage cascades into Scala dev.
-- `rustaceanvim` — same rationale for Rust.
-- `blink.cmp` — central to completion; failure mode is silent.
-- `mason.nvim` — registry schema changes have broken installers in
-  the past.
-- `mason-lspconfig.nvim` — name-translation table drifts.
-
-Mirrored in `lua/config/commands.lua:QUARANTINE` and
-`AGENTS.md`.
+`QUARANTINE` in `lua/config/commands.lua` is the only copy of the list.
+`:UpdateAll` skips those plugins; bump each with `make update-one` in
+its own commit so a regression bisects to one plugin. A plugin belongs
+there when its breakage is costly or silent: a language stack (metals,
+rustaceanvim), completion (blink.cmp), or the mason layer whose registry
+and name mappings have broken installs before.
 
 ## Tool installation policy
 
@@ -122,37 +129,36 @@ Two install backends, one policy boundary:
 - **System owns** tools that depend on a runtime mason cannot
   reliably manage across versions. Examples: yamllint (Python >=
   3.10), coursier + metals jars (JVM), rustfmt (rustup component),
-  tree-sitter / fzf / ripgrep / fd / terraform (curated brew
-  formulae).
+  tree-sitter / fzf / ripgrep / fd / terraform (nixos-config
+  packages).
 
 Rule of thumb: if mason's installer fails because of an interpreter /
 SDK / runtime mismatch, that tool moves system-side. System packages
-are tracked in the separate
+are installed by
 [dotfiles](https://github.com/vovinacci/dotfiles) repo; this README
 documents the *requirements* view only.
 
 ### Lockfiles
 
-- `lazy-lock.json` — plugin commits. Managed by lazy.nvim, written
-  on `:Lazy sync` / `:Lazy update`. Committed.
-- `mason-lock.json` — mason package versions. Managed by
-  mason-lock.nvim, written on every `:MasonInstall*` / `:MasonUpdate`
-  event. Committed.
+- `lazy-lock.json`: plugin commits, written by lazy.nvim on
+  `:Lazy update`.
+- `mason-lock.json`: mason package versions, written only by
+  `lua/config/mason_lock.lua` on `:MasonLockUpdate` / `:UpdateAll`.
 
-Side-effect bumps are not permitted: opening a new plugin spec must
-not bump unrelated pins. When that does happen
-(lazy.nvim re-resolves all branch tips on `:Lazy install`), restore
-the lockfile and add the single new entry by hand.
+Both are committed with the change that needed them. Side-effect bumps
+are not permitted: when `:Lazy install` of a new plugin re-resolves
+unrelated branch tips, restore the lockfile and add the single new
+entry by hand.
 
 ## LSP setup
 
 Two attach paths share one `on_attach` and one capabilities pipeline:
 
-1. **Standard servers** in `SERVERS` (lua/plugins/lsp.lua): installed
-   by mason-lspconfig with `ensure_installed = vim.tbl_keys(SERVERS)`.
-   Each entry is a full lspconfig setup table (settings, filetypes,
-   etc.). mason-lspconfig translates lspconfig names to mason package
-   names.
+1. **Standard servers** in `SERVERS` (lua/config/packages.lua):
+   installed from `mason-lock.json` like every mason package (see
+   "Bootstrap / update workflow"). Each entry is a full lspconfig setup
+   table (settings, filetypes, etc.). mason-lspconfig translates
+   lspconfig names to mason package names.
 2. **Standalone plugins** — nvim-metals (Scala), rustaceanvim (Rust).
    These own their own attach flow, so their server keys are NOT
    added to `SERVERS`; either-or, never both. They still benefit from
@@ -317,6 +323,8 @@ lint`. Each target is self-contained and runnable individually.
 - **lsp-test** opens one fixture per `SERVERS` entry, waits for the
   client to attach. Skips when the corresponding mason package is
   not installed (so a fresh clone passes after `make bootstrap`).
+- **check-lock** asserts `mason-lock.json` holds exactly the declared
+  mason packages.
 - **check-lockfile** asserts `lazy-lock.json` and `mason-lock.json`
   match HEAD; catches side-effect bumps.
 - **lint** runs stylua --check, preferring system stylua and falling

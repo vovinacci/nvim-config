@@ -8,7 +8,7 @@
 --
 -- Formatting: on_attach in lsp.lua disables documentFormattingProvider for
 -- all LSP clients (conform owns formatting). conform has scala -> scalafmt
--- mapping; scalafmt installed via mason-tool-installer.
+-- mapping; metals invokes scalafmt itself (not a mason package).
 --
 -- Keymaps: the global LspAttach autocmd in lsp.lua applies the shared
 -- on_attach (gd/gr/K/<leader>l*) to metals just like any other client.
@@ -39,9 +39,9 @@ return {
       local ok_blink, blink = pcall(require, "blink.cmp")
       if ok_blink then metals_config.capabilities = blink.get_lsp_capabilities(metals_config.capabilities) end
 
-      -- coursier is required to bootstrap metals. On a fresh clone
-      -- mason-tool-installer is still downloading it in the background when
-      -- the first Scala buffer opens; calling initialize_or_attach early
+      -- coursier is required to bootstrap metals. On a fresh machine it may
+      -- still be installing when the first Scala buffer opens; calling
+      -- initialize_or_attach early
       -- produces the "you don't have Coursier installed" warning from
       -- nvim-metals. Retry-poll for up to ~60s before giving up.
       local function coursier_available() return vim.fn.executable("cs") == 1 or vim.fn.executable("coursier") == 1 end

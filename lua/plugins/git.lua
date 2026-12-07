@@ -5,8 +5,8 @@
 -- annotations and a global VCS view; gitsigns covers the first, lazygit
 -- the second. <leader>g* groups them under one which-key namespace.
 --
--- System binary: lazygit. Install via brew (`brew install lazygit`);
--- not in mason. README sysdeps tracks it.
+-- System binary: lazygit, not in mason. docs/INSTALL.md "System
+-- dependencies" tracks it.
 return {
   {
     "lewis6991/gitsigns.nvim",
@@ -44,7 +44,7 @@ return {
   },
   {
     "kdheepak/lazygit.nvim",
-    -- lazygit binary is a system dep (brew install lazygit); see README.
+    -- lazygit binary is a system dep; see docs/INSTALL.md.
     cmd = { "LazyGit", "LazyGitConfig", "LazyGitCurrentFile", "LazyGitFilter" },
     dependencies = { "nvim-lua/plenary.nvim" },
     keys = {
