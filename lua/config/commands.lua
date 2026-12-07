@@ -98,6 +98,22 @@ local function fail_headless(ok)
   if not ok and is_headless() then vim.cmd("cquit 1") end
 end
 
+-- Runs :Lazy update for `plugins`. Headless, it waits and reports failed
+-- tasks: lazy logs them on the plugin and still exits 0.
+---@return boolean ok
+local function lazy_update(lazy, plugins)
+  lazy.update({ plugins = plugins, show = not is_headless(), wait = is_headless() })
+  if not is_headless() then return true end
+  local errors = {}
+  for _, p in pairs(lazy.plugins()) do
+    for _, task in ipairs(p._.tasks or {}) do
+      if task:has_errors() then table.insert(errors, p.name .. ": " .. task.name) end
+    end
+  end
+  if #errors > 0 then vim.notify("Lazy update failed:\n  " .. table.concat(errors, "\n  "), vim.log.levels.ERROR) end
+  return #errors == 0
+end
+
 vim.api.nvim_create_user_command("BootstrapTools", function()
   -- Strict restore: every package ends at exactly its locked version.
   local ok = mason_lock.restore({ wait = is_headless(), strict = true })
@@ -132,9 +148,14 @@ vim.api.nvim_create_user_command("UpdateAll", function()
     "UpdateAll: updating " .. #plugins .. " plugins + mason packages. Quarantined: " .. table.concat(QUARANTINE, ", "),
     vim.log.levels.INFO
   )
-  lazy.update({ plugins = plugins, show = not is_headless(), wait = is_headless() })
-  fail_headless(mason_lock.update({ wait = is_headless() }))
+  local lazy_ok = lazy_update(lazy, plugins)
+  fail_headless(mason_lock.update({ wait = is_headless() }) and lazy_ok)
 end, { desc = "Update plugins (ex-quarantine) + mason packages; rewrites both lockfiles" })
+
+vim.api.nvim_create_user_command("LazyUpdateOne", function(args)
+  local ok_lazy, lazy = pcall(require, "lazy")
+  fail_headless(ok_lazy and lazy_update(lazy, { args.args }))
+end, { nargs = 1, desc = "Update one plugin; headless exits non-zero when it fails" })
 
 vim.api.nvim_create_user_command(
   "MasonLockRestore",

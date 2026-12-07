@@ -90,10 +90,12 @@ reproduces the committed state instead of drifting from it.
 
 | Command | Does | Writes lockfiles |
 |---|---|---|
-| `make bootstrap` / `:BootstrapTools` | `:Lazy! restore`, then every mason package at its locked version (reinstalls a package at any other version), then metals jars; ends with `check-lockfile` | no |
-| startup (first file opened, UI only) | installs locked mason packages that are missing; leaves a hand-installed version alone | no |
-| `make update` / `:UpdateAll` | bulk `:Lazy update` minus the quarantine list, every declared mason package to latest, then every check except `check-lockfile`; prints the lockfile diff to commit | yes |
-| `make update-one P=<plugin>` | one plugin, the path for quarantined plugins; then the same checks | yes |
+| `make bootstrap` | `:Lazy! restore`, then `:BootstrapTools`, then `check-lockfile` | no |
+| `:BootstrapTools` | every mason package at its locked version (reinstalls a package at any other version), then metals jars | no |
+| first file opened or Mason command (UI only) | installs locked mason packages that are missing; leaves a hand-installed version alone | no |
+| `make update` | `:UpdateAll`, then every check except `check-lockfile`; prints the lockfile diff to commit | yes |
+| `:UpdateAll` | bulk `:Lazy update` minus the quarantine list, every declared mason package to latest; headless, exits non-zero when a plugin or package fails | yes |
+| `make update-one P=<plugin>` | `:LazyUpdateOne <plugin>`, the path for quarantined plugins; fails when `lazy-lock.json` changed any other plugin (drift: run `make bootstrap` first); then the same checks | yes |
 | `:MasonLockRestore` / `:MasonLockUpdate` / `:MasonLockCheck` | the mason half of the above, on its own | update only |
 
 `lua/config/mason_lock.lua` owns the mason half. The declared set is

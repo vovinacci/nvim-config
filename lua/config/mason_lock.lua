@@ -74,30 +74,43 @@ local function needs_install(pkg, locked, strict)
   return strict and pkg:get_installed_version() ~= locked
 end
 
+-- Calls fn once `pkg` is not installing. Another operation (the startup
+-- restore, a :MasonInstall) may still be installing it; this one runs after.
+local function when_idle(pkg, fn)
+  if not pkg:is_installing() then return fn() end
+  vim.defer_fn(function() when_idle(pkg, fn) end, 200)
+end
+
 ---Installs `targets` (name -> version, or false for latest) and calls
----on_done(failures) once every install has finished.
+---on_done(failures, failed) once every install has finished.
 ---@param targets table<string, string|false>
----@param on_done fun(failures: string[])
+---@param on_done fun(failures: string[], failed: table<string, true>)
 local function install(targets, on_done)
   local reg = registry()
-  local pending, failures = 0, {}
+  local pending, failures, failed = 0, {}, {}
   local function settle()
-    if pending == 0 then on_done(failures) end
+    if pending == 0 then on_done(failures, failed) end
   end
   for name, version in pairs(targets) do
     local ok, pkg = pcall(reg.get_package, name)
     if not ok then
       table.insert(failures, name .. ": not in the mason registry")
-    elseif not pkg:is_installing() then
+      failed[name] = true
+    else
       pending = pending + 1
-      pkg:install(
-        { version = version or nil },
-        vim.schedule_wrap(function(success, err)
-          if not success then table.insert(failures, name .. ": " .. tostring(err)) end
-          pending = pending - 1
-          settle()
-        end)
-      )
+      when_idle(pkg, function()
+        pkg:install(
+          { version = version or nil },
+          vim.schedule_wrap(function(success, err)
+            if not success then
+              table.insert(failures, name .. ": " .. tostring(err))
+              failed[name] = true
+            end
+            pending = pending - 1
+            settle()
+          end)
+        )
+      end)
     end
   end
   settle()
@@ -105,12 +118,16 @@ end
 
 ---Runs `step(done)` after a registry refresh; blocks until done() when
 ---opts.wait is set, so headless nvim does not exit mid-download.
+---@return boolean finished false when opts.wait timed out
 local function run(opts, step)
   local finished = false
   registry().refresh(function()
     step(function() finished = true end)
   end)
-  if opts.wait then vim.wait(30 * 60 * 1000, function() return finished end, 200) end
+  if not opts.wait then return true end
+  vim.wait(30 * 60 * 1000, function() return finished end, 200)
+  if not finished then vim.notify("mason-lock: timed out after 30 minutes", vim.log.levels.ERROR) end
+  return finished
 end
 
 local function report(what, failures)
@@ -125,7 +142,7 @@ function M.restore(opts)
   opts = opts or {}
   local lock = M.read()
   local ok = true
-  run(opts, function(done)
+  local finished = run(opts, function(done)
     local reg = registry()
     local targets = {}
     for name, version in pairs(lock) do
@@ -139,7 +156,7 @@ function M.restore(opts)
       done()
     end)
   end)
-  return ok
+  return ok and finished
 end
 
 ---Installs the latest version of every declared package, then writes the
@@ -148,24 +165,27 @@ end
 function M.update(opts)
   opts = opts or {}
   local ok = true
-  run(opts, function(done)
+  local finished = run(opts, function(done)
     local names = M.declared()
     local targets = {}
     for _, name in ipairs(names) do
       targets[name] = false
     end
-    install(targets, function(failures)
+    install(targets, function(failures, failed)
       ok = report("mason-lock update", failures)
       local reg, versions, old = registry(), {}, M.read()
       for _, name in ipairs(names) do
-        local found, pkg = pcall(reg.get_package, name)
-        versions[name] = found and pkg:get_installed_version() or old[name]
+        if failed[name] then
+          versions[name] = old[name]
+        else
+          versions[name] = reg.get_package(name):get_installed_version()
+        end
       end
       write(versions)
       done()
     end)
   end)
-  return ok
+  return ok and finished
 end
 
 ---Compares the lockfile with the declared set.

@@ -90,7 +90,12 @@ update: ## Update plugins (ex-quarantine) + mason packages, then test; commit th
 
 update-one: ## Update one plugin (quarantine path): make update-one P=<name>
 	@test -n "$(P)" || { echo "usage: make update-one P=<plugin>"; exit 1; }
-	@$(NVIM) "+Lazy! update $(P)" +qa
+	@$(NVIM) -c "LazyUpdateOne $(P)" -c "qa"
+	@# lazy rewrites every entry from disk; another changed pin is drift.
+	@other=$$(git diff -U0 lazy-lock.json | grep -E '^[-+] ' | grep -v -F '"$(P)"' || true); \
+	if [ -n "$$other" ]; then \
+		echo "FAIL update-one: lazy-lock.json changed other plugins too:"; echo "$$other"; \
+		echo "run make bootstrap, then retry"; exit 1; fi
 	@$(MAKE) --no-print-directory $(CHECKS)
 	@git --no-pager diff --stat lazy-lock.json
 
