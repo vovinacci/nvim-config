@@ -10,10 +10,11 @@ source somewhere in your dev tree, then symlink that path into XDG
 config (`$XDG_CONFIG_HOME/nvim`, default `~/.config/nvim`). nvim picks
 it up natively from there.
 
-No `install.sh` ships in this repo on purpose: orchestration (clone +
-symlink + backup of pre-existing config + Brewfile) belongs in
-[vovinacci/dotfiles](https://github.com/vovinacci/dotfiles). This doc
-is the contract; dotfiles' bootstrap script implements it.
+No `install.sh` ships in this repo on purpose: orchestration belongs in
+[vovinacci/dotfiles](https://github.com/vovinacci/dotfiles). Its
+`chezmoi apply` clones this repo into `~/.config/nvim`, keeps it on
+`main` and runs `make bootstrap` when it moves. This doc is the
+contract; dotfiles implements it.
 
 ### Manual install
 
@@ -67,15 +68,12 @@ split the same way (`~/.local/share/nvim-vovinacci`,
 | `lazygit`            | git tool window (`<leader>gg`)                     |
 | `terraform` / `tofu` | terraform_fmt (conform), optional                  |
 
-macOS: `brew install tree-sitter-cli fzf ripgrep fd go openjdk@21 coursier yamllint rustup lazygit`
+On the NixOS hosts
+[vovinacci/nixos-config](https://github.com/vovinacci/nixos-config)
+installs them. The table above is the requirements view.
 
-System packages are tracked in
-[vovinacci/dotfiles](https://github.com/vovinacci/dotfiles). The
-table above is the requirements view.
-
-Terraform CLI is HashiCorp BSL since 2023. Choose `brew install
-hashicorp/tap/terraform` (BSL) or `brew install opentofu` (MPL-2.0
-fork). Either provides the `fmt` subcommand conform invokes.
+Terraform CLI is HashiCorp BSL since 2023. Choose `terraform` (BSL)
+or `opentofu` (MPL-2.0 fork). Either provides the `fmt` subcommand conform invokes.
 
 Mason vs system installation policy: see
 [DESIGN.md "Tool installation policy"](DESIGN.md#tool-installation-policy).
@@ -130,24 +128,14 @@ Notes:
   (plugins re-download on next launch; sessions are gone).
 - When using NVIM_APPNAME, all paths above use `$APPNAME` so you
   only wipe one config's state. Default appname is `nvim`.
-- System packages (brew installs from sysdeps table) are NOT
-  removed by this — they belong to dotfiles, uninstall via brew if
-  no longer wanted.
+- System packages (the sysdeps table) are NOT removed by this —
+  they belong to nixos-config.
 - Metals jars cached by coursier live in
-  `~/Library/Caches/Coursier/` on macOS. Safe to delete but
+  `~/.cache/coursier/`. Safe to delete but
   re-downloads next `:MetalsInstall`; also used by any other
   coursier-based tool you have.
 
 ## Troubleshooting
-
-### macOS Terminal.app + `<C-h>`
-
-Apple's Terminal.app delivers `<C-h>` as backspace, breaking the
-smart-splits window-nav chord. Use a terminal that distinguishes
-`<C-h>` from `<BS>`: iTerm2, WezTerm, Kitty, Alacritty, Ghostty.
-
-Or configure your terminal to send `^[[104;5u` for `Ctrl-h` (CSI-u
-protocol) and enable CSI-u handling in Neovim.
 
 ### Metals first-run banner
 
@@ -158,7 +146,7 @@ headless temp-file primer, but the interactive path stays available
 as a fallback.
 
 Metals downloads its jars via coursier into
-`~/Library/Caches/Coursier/`. After first install, the banner stops
+`~/.cache/coursier/`. After first install, the banner stops
 recurring.
 
 ### `:DebugInfo`

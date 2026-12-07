@@ -8,16 +8,11 @@ on:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, ubuntu-latest]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Per-platform CI budget per AGENTS.md "Done checklist":
-      # 200 ms on macOS runners, 150 ms on Linux runners.
-      STARTUP_BUDGET: ${{ matrix.os == 'macos-latest' && '200' || '150' }}
+      # CI runners are slower than local hardware (80 ms budget).
+      STARTUP_BUDGET: 150
     steps:
       - uses: actions/checkout@v6
 
@@ -36,14 +31,12 @@ jobs:
           neovim: true
           version: stable
 
-      - name: Install Homebrew (Linux only)
-        if: runner.os == 'Linux'
+      - name: Install Homebrew
         uses: Homebrew/actions/setup-homebrew@main
 
       - name: Install system dependencies
         # Mirrors docs/INSTALL.md sysdeps plus the binaries lint-test
-        # spawns directly (shellcheck, hadolint, yamllint). Same brew
-        # invocation on both runners via Linuxbrew.
+        # spawns directly (shellcheck, hadolint, yamllint), via Linuxbrew.
         run: |
           brew install \
             tree-sitter-cli \

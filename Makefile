@@ -9,7 +9,7 @@ STARTUP_LOG := /tmp/nvim-startup.log
 # STARTUP_BUDGET=N make startup-time.
 STARTUP_BUDGET ?= 80
 # stylua: prefer system install; fall back to mason's copy so users do
-# not need a separate brew install just to run `make lint`.
+# not need a separate system install just to run `make lint`.
 MASON_BIN := $(HOME)/.local/share/nvim/mason/bin
 STYLUA    := $(shell command -v stylua 2>/dev/null || echo $(MASON_BIN)/stylua)
 

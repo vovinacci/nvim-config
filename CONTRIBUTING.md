@@ -16,8 +16,7 @@ PR workflow.
 4. **`make health`** surfaces no new ERROR.
 
 CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs
-the same targets on every push and PR across a macOS + Linux
-matrix. Local runs should still pass before opening the PR — CI is
+the same targets on every push and PR on Linux. Local runs should still pass before opening the PR — CI is
 a backstop, not a substitute.
 
 ## Commit conventions

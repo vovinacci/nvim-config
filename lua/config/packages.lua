@@ -81,7 +81,7 @@ local MASON_TOOLS = {
   "shfmt",
   "prettier",
   -- linters (nvim-lint). yamllint excluded: it is a Python tool that
-  -- requires Python >= 3.10 (mason fails on macOS-stock 3.9.6). See
+  -- requires Python >= 3.10, which mason cannot provide. See
   -- "Tool installation policy" in README -- Python/JVM tools live on
   -- the system side.
   "shellcheck",

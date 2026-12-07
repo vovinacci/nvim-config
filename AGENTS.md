@@ -39,7 +39,7 @@ training data. Concrete probes:
 - **Mason**: `nvim --headless -c 'lua local r=require("mason-registry"); r.refresh(function() print(r.has_package("<name>")) vim.cmd("qa!") end)'`
 - **Treesitter**: `:lua print(require("nvim-treesitter.parsers").get_parser_configs()["<name>"] ~= nil)`
 - **lspconfig ↔ mason name xlat**: `require("mason-lspconfig").get_mappings().lspconfig_to_package["<lspconfig_name>"]`
-- **Brew**: `brew info <name>` (exit 0 if exists)
+- **nixpkgs**: `nix eval --raw nixpkgs#<name>.version` (exit 0 if exists)
 - **Plugin API**: read source under `~/.local/share/nvim/lazy/<plugin>/`
 
 Single-shot rule: **zero broken-on-launch commits** caused by

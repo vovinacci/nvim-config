@@ -20,7 +20,7 @@ README, and is about to change something non-trivial.
 3. **Reproducible across machines.** Plugin commits pinned via
    `lazy-lock.json`; mason package versions pinned via
    `mason-lock.json`. Both committed.
-4. **Cross-platform.** macOS and Linux. No assumptions about specific
+4. **Linux.** The hosts run NixOS; CI runs Ubuntu. No assumptions about specific
    paths beyond `~/.config/nvim`, `~/.local/share/nvim`,
    `~/.local/state/nvim`.
 5. **Small, owned surface.** Each plugin lives in its own file under
@@ -127,12 +127,12 @@ Two install backends, one policy boundary:
 - **System owns** tools that depend on a runtime mason cannot
   reliably manage across versions. Examples: yamllint (Python >=
   3.10), coursier + metals jars (JVM), rustfmt (rustup component),
-  tree-sitter / fzf / ripgrep / fd / terraform (curated brew
-  formulae).
+  tree-sitter / fzf / ripgrep / fd / terraform (nixos-config
+  packages).
 
 Rule of thumb: if mason's installer fails because of an interpreter /
 SDK / runtime mismatch, that tool moves system-side. System packages
-are tracked in the separate
+are installed by
 [dotfiles](https://github.com/vovinacci/dotfiles) repo; this README
 documents the *requirements* view only.
 
