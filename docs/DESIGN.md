@@ -95,7 +95,7 @@ reproduces the committed state instead of drifting from it.
 | first file opened or Mason command (UI only) | installs locked mason packages that are missing; leaves a hand-installed version alone | no |
 | `make update` | `:UpdateAll`, then every check except `check-lockfile`; prints the lockfile diff to commit | yes |
 | `:UpdateAll` | bulk `:Lazy update` minus the quarantine list, every declared mason package to latest; headless, exits non-zero when a plugin or package fails | yes |
-| `make update-one P=<plugin>` | `:LazyUpdateOne <plugin>`, the path for quarantined plugins; fails when `lazy-lock.json` changed any other plugin (drift: run `make bootstrap` first); then the same checks | yes |
+| `make update-one P=<plugin>` | `:LazyUpdateOne <plugin>`, the path for quarantined plugins; needs `lazy-lock.json` equal to HEAD and `<plugin>` in it; writes HEAD's file with only that entry replaced, so a drifted plugin on disk never reaches the lock, and leaves HEAD's file when the update fails; then the same checks | yes |
 | `:MasonLockRestore` / `:MasonLockUpdate` / `:MasonLockCheck` | the mason half of the above, on its own | update only |
 
 `lua/config/mason_lock.lua` owns the mason half. The declared set is

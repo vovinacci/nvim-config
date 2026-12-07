@@ -90,12 +90,17 @@ update: ## Update plugins (ex-quarantine) + mason packages, then test; commit th
 
 update-one: ## Update one plugin (quarantine path): make update-one P=<name>
 	@test -n "$(P)" || { echo "usage: make update-one P=<plugin>"; exit 1; }
-	@$(NVIM) -c "LazyUpdateOne $(P)" -c "qa"
-	@# lazy rewrites every entry from disk; another changed pin is drift.
-	@other=$$(git diff -U0 lazy-lock.json | grep -E '^[-+] ' | grep -v -F '"$(P)"' || true); \
-	if [ -n "$$other" ]; then \
-		echo "FAIL update-one: lazy-lock.json changed other plugins too:"; echo "$$other"; \
-		echo "run make bootstrap, then retry"; exit 1; fi
+	@git diff --quiet HEAD -- lazy-lock.json || { echo "FAIL update-one: lazy-lock.json differs from HEAD; commit or revert it first"; exit 1; }
+	@grep -q -F '  "$(P)": ' lazy-lock.json || { echo "FAIL update-one: $(P) is not in lazy-lock.json"; exit 1; }
+	@# lazy rewrites every entry from what is on disk, so a plugin drifted from its
+	@# pin would be recorded too. Rebuild the file from HEAD and take only P's entry,
+	@# on failure as well; a failed update leaves the HEAD file.
+	@status=0; $(NVIM) -c "LazyUpdateOne $(P)" -c "qa" || status=$$?; \
+	new=$$(grep -F '  "$(P)": ' lazy-lock.json || true); \
+	git show HEAD:lazy-lock.json >lazy-lock.json; \
+	if [ $$status -ne 0 ] || [ -z "$$new" ]; then echo "FAIL update-one: lazy update of $(P) failed"; exit 1; fi; \
+	NEW="$$new" awk -v p='  "$(P)": ' 'index($$0, p) == 1 { print ENVIRON["NEW"]; next } { print }' lazy-lock.json >lazy-lock.json.tmp && \
+	mv lazy-lock.json.tmp lazy-lock.json
 	@$(MAKE) --no-print-directory $(CHECKS)
 	@git --no-pager diff --stat lazy-lock.json
 
