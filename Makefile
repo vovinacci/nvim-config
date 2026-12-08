@@ -1,6 +1,12 @@
 .DEFAULT_GOAL := help
 
-NVIM        := nvim --headless
+# nvim reads its config from $XDG_CONFIG_HOME/nvim, never from the current
+# directory: without this, a worktree or the workspace checkout would test
+# ~/.config/nvim. A per-checkout dir holds an nvim -> $(CURDIR) link; plugins
+# and mason packages stay in the shared ~/.local/share/nvim.
+TEST_XDG    := $(shell d="$${TMPDIR:-/tmp}/nvim-config-$$(printf %s '$(CURDIR)' | md5sum | cut -c1-8)"; \
+                 mkdir -p "$$d" && ln -sfn '$(CURDIR)' "$$d/nvim" && echo "$$d")
+NVIM        := XDG_CONFIG_HOME=$(TEST_XDG) nvim --headless
 # Exclude test/fixtures: those are intentionally malformed for format-test
 # / lint-test verification and would fail stylua --check.
 LUA_FILES   := $(shell find lua test -name "*.lua" -not -path "*/fixtures/*" 2>/dev/null)
@@ -83,7 +89,7 @@ health: ## :checkhealth -- fail on ERROR, report WARNING
 # before restore gets to read it.
 bootstrap: ## Install plugins + mason packages + metals jars at locked versions; remove plugins no longer in the spec
 	@$(NVIM) "+Lazy! restore" "+Lazy! clean" +qa
-	@$(NVIM) -c "BootstrapTools" -c "qa"
+	@$(NVIM) -c "BootstrapTools" -c "qa" && echo
 	@$(MAKE) --no-print-directory check-lockfile
 
 update: ## Update plugins (ex-quarantine) + mason packages, then test; commit the lock diff

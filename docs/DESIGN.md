@@ -314,7 +314,8 @@ missing file is harmless.
 ## Testing strategy
 
 `make test` runs every check below; `make help` lists them. Each target
-is self-contained and runnable individually.
+is self-contained and runnable individually, and tests the checkout it
+runs in, not `~/.config/nvim` (the Makefile's `TEST_XDG`).
 
 - **smoke-test** asserts headless nvim startup is silent (exit 0,
   empty stderr). Catches plugin load regressions.
