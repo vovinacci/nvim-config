@@ -313,8 +313,8 @@ missing file is harmless.
 
 ## Testing strategy
 
-`make test` runs `smoke-test + ft-test + lsp-test + check-lockfile +
-lint`. Each target is self-contained and runnable individually.
+`make test` runs every check below; `make help` lists them. Each target
+is self-contained and runnable individually.
 
 - **smoke-test** asserts headless nvim startup is silent (exit 0,
   empty stderr). Catches plugin load regressions.
@@ -323,6 +323,10 @@ lint`. Each target is self-contained and runnable individually.
 - **lsp-test** opens one fixture per `SERVERS` entry, waits for the
   client to attach. Skips when the corresponding mason package is
   not installed (so a fresh clone passes after `make bootstrap`).
+- **session-test** restores a session saved with neo-tree open and
+  asserts the tree reopens without E95: `:mksession` saves the tree
+  buffer's name, and `lua/plugins/session.lua` must wipe that
+  placeholder before `Neotree show`.
 - **check-lock** asserts `mason-lock.json` holds exactly the declared
   mason packages.
 - **check-lockfile** asserts `lazy-lock.json` and `mason-lock.json`
@@ -330,9 +334,10 @@ lint`. Each target is self-contained and runnable individually.
 - **lint** runs stylua --check, preferring system stylua and falling
   back to the mason-installed copy.
 
-Not yet implemented: `make format-test` (run conform per fixture,
-assert clean diff), `make lint-test` (known-bad fixture, assert N
-diagnostics surface). Standalone-plugin LSP attach (metals,
+- **lint-test** and **format-test** run nvim-lint and conform per
+  fixture; each skips when its binary is missing.
+
+Standalone-plugin LSP attach (metals,
 rustaceanvim) intentionally not in lsp-test: they need external SDKs
 (JDK, rustup) that may be absent on CI.
 

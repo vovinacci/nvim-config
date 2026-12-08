@@ -51,6 +51,16 @@ return {
         group = group,
         pattern = "PersistenceLoadPost",
         callback = function()
+          -- :mksession also saved the tree window's buffer name, so the
+          -- session leaves an empty buffer called "neo-tree filesystem [1]";
+          -- Neotree then fails with E95 naming its own buffer. Wipe these
+          -- placeholders (a live tree buffer has filetype neo-tree).
+          for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+            local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t")
+            if name:find("^neo%-tree ") and vim.bo[buf].filetype ~= "neo-tree" then
+              pcall(vim.api.nvim_buf_delete, buf, { force = true })
+            end
+          end
           if vim.g.NEOTREE_WAS_OPEN then pcall(vim.cmd, "Neotree show position=left") end
         end,
       })

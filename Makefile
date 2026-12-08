@@ -18,7 +18,7 @@ help: ## Show available targets
 		awk 'BEGIN{FS=":.*?## "} {printf "  %-18s %s\n", $$1, $$2}'
 
 # Everything except check-lockfile, which an update is expected to fail.
-CHECKS := smoke-test ft-test lsp-test lint-test format-test check-lock lint
+CHECKS := smoke-test ft-test lsp-test lint-test format-test session-test check-lock lint
 
 test: $(CHECKS) check-lockfile ## Full test suite
 
@@ -36,6 +36,9 @@ lsp-test: ## LSP attach per fixture (skips when binary missing)
 
 lint-test: ## nvim-lint per fixture (skips when linter binary missing)
 	@$(NVIM) -c "luafile test/lint_test.lua" -c "qa"
+
+session-test: ## Session restore with neo-tree open (no E95 from the saved tree buffer)
+	@$(NVIM) -c "luafile test/session_test.lua" -c "qa"
 
 format-test: ## conform per fixture (skips when formatter binary missing)
 	@$(NVIM) -c "luafile test/format_test.lua" -c "qa"

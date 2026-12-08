@@ -55,7 +55,7 @@ Full reference: [docs/KEYBINDINGS.md](docs/KEYBINDINGS.md).
 ## Tests
 
 ```sh
-make test    # smoke + ft + lsp + lint-test + format-test + check-lockfile + lint
+make test    # smoke + ft + lsp + lint-test + format-test + session + check-lockfile + lint
 make help    # enumerate every target
 ```
 
