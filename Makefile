@@ -78,8 +78,8 @@ health: ## :checkhealth -- fail on ERROR, report WARNING
 # operation ends by snapshotting on-disk state into lazy-lock.json, so a
 # preceding :Lazy! install promotes any drifted checkout into the lockfile
 # before restore gets to read it.
-bootstrap: ## Install plugins + mason packages + metals jars at locked versions
-	@$(NVIM) "+Lazy! restore" +qa
+bootstrap: ## Install plugins + mason packages + metals jars at locked versions; remove plugins no longer in the spec
+	@$(NVIM) "+Lazy! restore" "+Lazy! clean" +qa
 	@$(NVIM) -c "BootstrapTools" -c "qa"
 	@$(MAKE) --no-print-directory check-lockfile
 

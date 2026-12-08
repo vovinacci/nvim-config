@@ -35,7 +35,8 @@ nvim
 
 Opening the first file (or running a Mason command) installs missing
 mason packages at their locked versions in the background. `make bootstrap` does the same synchronously, also
-forces every package and plugin to its pin, and fetches metals jars.
+forces every package and plugin to its pin, removes plugins no longer in the
+spec, and fetches metals jars.
 
 ### Coexisting with another nvim config (NVIM_APPNAME)
 
