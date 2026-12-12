@@ -30,6 +30,12 @@ repo. **Do not create per-tool aliases** (`CLAUDE.md`,
 `.cursor/rules`, `.cursorrules`, `.windsurfrules`, `CONVENTIONS.md`,
 …). Tools that don't honor `AGENTS.md` natively are out of scope.
 
+### Docs are part of done
+
+Done includes docs: the README or doc that describes the changed behaviour is
+updated in the same change, or the summary says none was needed. Docs name the
+file that holds a value rather than copying the value.
+
 ### Verify before recommending
 
 Before adding or recommending a package / API / setting, **verify it

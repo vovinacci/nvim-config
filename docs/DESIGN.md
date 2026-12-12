@@ -90,7 +90,7 @@ reproduces the committed state instead of drifting from it.
 
 | Command | Does | Writes lockfiles |
 |---|---|---|
-| `make bootstrap` | `:Lazy! restore`, then `:BootstrapTools`, then `check-lockfile` | no |
+| `make bootstrap` | `:Lazy! restore` and `:Lazy! clean` (drops plugins no longer in the spec), then `:BootstrapTools`, then `check-lockfile` | no |
 | `:BootstrapTools` | every mason package at its locked version (reinstalls a package at any other version), then metals jars | no |
 | first file opened or Mason command (UI only) | installs locked mason packages that are missing; leaves a hand-installed version alone | no |
 | `make update` | `:UpdateAll`, then every check except `check-lockfile`; prints the lockfile diff to commit | yes |
